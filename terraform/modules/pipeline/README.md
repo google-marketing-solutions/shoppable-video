@@ -1,10 +1,15 @@
 # Pipeline Module
 
-This Terraform module provisions the core asynchronous data processing, AI analysis, and multimodal embedding generation pipeline for the Shoppable Video solution. It orchestrates data ingestion from Google Merchant Center and Google Ads, coordinates AI-driven video analysis via Gemini, and manages product matching analytics in BigQuery.
+This Terraform module provisions the core asynchronous data processing, AI
+analysis, and multimodal embedding generation pipeline for the Shoppable Video
+solution. It orchestrates data ingestion from Google Merchant Center and Google
+Ads, coordinates AI-driven video analysis via Gemini, and manages product
+matching analytics in BigQuery.
 
 ## Architecture Overview
 
 The module orchestrates several interconnected microservices and submodules:
+
 *   **BigQuery Analytics (`./bigquery`)**: Creates the central BigQuery dataset (`shoppable_video`), schemas for product embeddings and video analysis, scheduled queries for matching analytics, and configures automated Merchant Center data transfers.
 *   **Embedding Generation Pipeline**:
     *   **Cloud Function (`./functions`)**: Deploys `generate-embedding-tf` to generate multimodal vector embeddings for product images and metadata using Gemini embedding models.
@@ -20,6 +25,7 @@ The module orchestrates several interconnected microservices and submodules:
 ## Prerequisites
 
 To apply this module, the executing user or service account must have the following roles on the target Google Cloud Project:
+
 *   `roles/bigquery.admin` (to create datasets, tables, and data transfer configs)
 *   `roles/cloudfunctions.admin` (to deploy Cloud Functions)
 *   `roles/run.admin` (to deploy Cloud Run Jobs)
@@ -40,14 +46,12 @@ module "pipeline" {
   google_ads_customer_id             = "123-456-7890"
   vector_search_embedding_dimensions = 3072
   number_of_matched_products         = 10
-  gcs_embeddings_bucket_name         = "shoppable-video-embeddings"
-  gcs_bucket_ttl_days                = 90
   random_id_prefix                   = "a1b2c3d4"
-  embedding_model_name               = "gemini-embedding-2-preview"
+  embedding_model_name               = "gemini-embedding-2"
   embed_images                       = true
   num_images_to_embed                = 3
   product_limit                      = 1000
-  generative_model_name              = "gemini-2.5-flash"
+  generative_model_name              = "gemini-3-flash-preview"
   repository_id                      = "shoppable-video"
   video_limit                        = 10
   api_key_secret_id                  = "shoppable_video_api_key"
@@ -58,6 +62,7 @@ module "pipeline" {
 
 ## Inputs
 
+<!-- mdformat off -->
 | Name | Type | Description | Default | Required |
 | :--- | :--- | :--- | :--- | :--- |
 | `project_id` | `string` | The Google Cloud Project ID. | n/a | Yes |
@@ -75,17 +80,17 @@ module "pipeline" {
 | `product_limit` | `number` | The maximum number of products to queue per run. | n/a | Yes |
 | `video_limit` | `number` | The maximum number of videos to queue per run. | n/a | Yes |
 | `number_of_matched_products` | `number` | The number of top matched products to retrieve per video. | n/a | Yes |
-| `gcs_embeddings_bucket_name` | `string` | The name of the GCS bucket for embeddings. | n/a | Yes |
-| `gcs_bucket_ttl_days` | `number` | The TTL (in days) for objects in the GCS bucket. | n/a | Yes |
 | `repository_id` | `string` | The Artifact Registry repository ID. | n/a | Yes |
 | `google_ads_customer_id` | `string` | The Google Ads Customer ID. | `null` | No |
 | `spreadsheet_id` | `string` | The ID of the Google Sheet for manual video entry. | `null` | No |
 | `developer_token_secret_id` | `string` | The Secret Manager ID containing the Google Ads developer token. | `null` | No |
 | `queue_products_image` | `string` | The fully qualified Docker image URI for the queue-products job. | `null` | No |
 | `queue_videos_image` | `string` | The fully qualified Docker image URI for the queue-videos job. | `null` | No |
+<!-- mdformat on -->
 
 ## Outputs
 
+<!-- mdformat off -->
 | Name | Description |
 | :--- | :--- |
 | `bigquery_dataset_id` | The ID of the BigQuery dataset used for storing shoppable video analytics. |
@@ -93,3 +98,4 @@ module "pipeline" {
 | `matched_products_table_id` | The ID of the BigQuery table storing matched product mappings. |
 | `products_table_id` | The ID of the BigQuery table storing product catalog embeddings. |
 | `latest_products_table_id` | The ID of the BigQuery view or table for latest product syncs. |
+<!-- mdformat on -->

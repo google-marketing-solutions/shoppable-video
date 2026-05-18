@@ -53,6 +53,7 @@ resource "google_bigquery_data_transfer_config" "merchant_center_config" {
   data_source_id = "merchant_center"
   schedule       = "every 24 hours"
   schedule_options {
+    # Anchor start time to Midnight UTC.
     start_time = "2026-05-15T00:00:00Z"
   }
   destination_dataset_id = google_bigquery_dataset.dataset.dataset_id
@@ -96,7 +97,7 @@ resource "google_bigquery_table" "product_embeddings" {
       "name" : "embedding_model_id",
       "type" : "STRING",
       "mode" : "NULLABLE",
-      "description" : "ID of the embedding model used (e.g., 'gemini-embedding-2-preview')"
+      "description" : "ID of the embedding model used (e.g., 'gemini-embedding-2')"
     }
   ])
 
@@ -323,6 +324,7 @@ resource "google_bigquery_data_transfer_config" "matched_products_analysis" {
   schedule       = "every 6 hours"
   disabled       = !var.enable_scheduling
   schedule_options {
+    # Anchor start time to 6 AM UTC to allow for video analysis to complete.
     start_time = "2026-05-15T06:00:00Z"
   }
   destination_dataset_id = google_bigquery_dataset.dataset.dataset_id
@@ -359,6 +361,7 @@ resource "google_bigquery_data_transfer_config" "latest_products" {
   schedule       = "every 24 hours"
   disabled       = !var.enable_scheduling
   schedule_options {
+    # Anchor start time to 2 AM UTC to allow for earlier transfer to complete.
     start_time = "2026-05-15T02:00:00Z"
   }
   params = {

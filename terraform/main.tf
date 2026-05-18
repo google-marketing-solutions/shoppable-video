@@ -170,6 +170,10 @@ module "webapp" {
   # IAP
   iap_config = var.iap_config
 
+  # DNS & Load Balancer
+  dns_config = var.dns_config
+  lb_config  = var.lb_config
+
   # Chaining
   matched_products_topic_id = module.pipeline.matched_products_topic_id
   enable_scheduling         = var.enable_scheduling

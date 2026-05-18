@@ -1,16 +1,21 @@
 <!-- BEGIN_TF_DOCS -->
+
 ## Requirements
 
+<!-- mdformat off -->
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
 | <a name="requirement_google"></a> [google](#requirement\_google) | >= 7.13.0 |
+<!-- mdformat on -->
 
 ## Providers
 
+<!-- mdformat off -->
 | Name | Version |
 |------|---------|
 | <a name="provider_google"></a> [google](#provider\_google) | >= 7.13.0 |
+<!-- mdformat on -->
 
 ## Modules
 
@@ -18,13 +23,16 @@ No modules.
 
 ## Resources
 
+<!-- mdformat off -->
 | Name | Type |
 |------|------|
 | [google_cloud_run_service_iam_member.invoker](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/cloud_run_service_iam_member) | resource |
 | [google_cloud_run_v2_service.default](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/cloud_run_v2_service) | resource |
+<!-- mdformat on -->
 
 ## Inputs
 
+<!-- mdformat off -->
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_app_name"></a> [app\_name](#input\_app\_name) | The application name prefix. | `string` | n/a | yes |
@@ -40,11 +48,15 @@ No modules.
 | <a name="input_scaling_config"></a> [scaling\_config](#input\_scaling\_config) | Configures the auto-scaling behavior for Cloud Run. | <pre>object({<br/>    max_instance_count = number<br/>    min_instance_count = number<br/>  })</pre> | <pre>{<br/>  "max_instance_count": 5,<br/>  "min_instance_count": 2<br/>}</pre> | no |
 | <a name="input_secret_ids"></a> [secret\_ids](#input\_secret\_ids) | Map of environment variables to secret configurations. Key is the Env\_Var\_name. | <pre>map(object({<br/>    secret_id = string                     # The resource ID of the secret.<br/>    version   = optional(string, "latest") # Defaults to 'latest' if not provided.<br/>  }))</pre> | n/a | yes |
 | <a name="input_service_account_email"></a> [service\_account\_email](#input\_service\_account\_email) | The email of the GCP Service Account to attach to Cloud Run. | `string` | n/a | yes |
+<!-- mdformat on -->
 
 ## Outputs
 
+<!-- mdformat off -->
 | Name | Description |
 |------|-------------|
 | <a name="output_service_name"></a> [service\_name](#output\_service\_name) | The name of the created Cloud Run service. |
 | <a name="output_service_url"></a> [service\_url](#output\_service\_url) | The direct URL of the Cloud Run service. |
+<!-- mdformat on -->
+
 <!-- END_TF_DOCS -->

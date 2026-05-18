@@ -1,17 +1,22 @@
 <!-- BEGIN_TF_DOCS -->
+
 ## Requirements
 
+<!-- mdformat off -->
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
 | <a name="requirement_google"></a> [google](#requirement\_google) | >= 7.13.0 |
 | <a name="requirement_google-beta"></a> [google-beta](#requirement\_google-beta) | >= 7.13.0 |
+<!-- mdformat on -->
 
 ## Providers
 
+<!-- mdformat off -->
 | Name | Version |
 |------|---------|
 | <a name="provider_google"></a> [google](#provider\_google) | >= 7.13.0 |
+<!-- mdformat on -->
 
 ## Modules
 
@@ -19,6 +24,7 @@ No modules.
 
 ## Resources
 
+<!-- mdformat off -->
 | Name | Type |
 |------|------|
 | [google_compute_backend_bucket.static_backend](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_backend_bucket) | resource |
@@ -32,9 +38,11 @@ No modules.
 | [google_compute_target_https_proxy.default](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_target_https_proxy) | resource |
 | [google_compute_url_map.default](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_url_map) | resource |
 | [google_compute_url_map.https_redirect](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/compute_url_map) | resource |
+<!-- mdformat on -->
 
 ## Inputs
 
+<!-- mdformat off -->
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_app_name"></a> [app\_name](#input\_app\_name) | The application name prefix. | `string` | n/a | yes |
@@ -46,10 +54,14 @@ No modules.
 | <a name="input_lb_settings"></a> [lb\_settings](#input\_lb\_settings) | Configures Load Balancer features including CDN, Domain, and SSL Policy. | <pre>object({<br/>    enable_cdn        = bool<br/>    domain_name       = optional(string)<br/>    ssl_policy        = optional(string)<br/>    use_managed_certs = bool<br/>    custom_cert_names = optional(list(string), [])<br/>  })</pre> | n/a | yes |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | The Google Cloud Project ID. | `string` | n/a | yes |
 | <a name="input_region"></a> [region](#input\_region) | The GCP region to be used for deploying load balancing resources. | `string` | n/a | yes |
+<!-- mdformat on -->
 
 ## Outputs
 
+<!-- mdformat off -->
 | Name | Description |
 |------|-------------|
 | <a name="output_load_balancer_ip"></a> [load\_balancer\_ip](#output\_load\_balancer\_ip) | The public IP address of the Load Balancer. |
+<!-- mdformat on -->
+
 <!-- END_TF_DOCS -->

@@ -1,10 +1,14 @@
 # Project Setup Module
 
-This Terraform module provisions the foundational Google Cloud infrastructure and IAM configuration required for the Shoppable Video solution. It establishes the core environment, including service enablement, identity management, artifact storage, and secure credentials management.
+This Terraform module provisions the foundational Google Cloud infrastructure
+and IAM configuration required for the Shoppable Video solution. It establishes
+the core environment, including service enablement, identity management,
+artifact storage, and secure credentials management.
 
 ## Architecture Overview
 
 The module provisions the following core resources:
+
 *   **Google Cloud APIs**: Enables all required service APIs (Vertex AI, BigQuery, Cloud Run, Cloud Functions, Cloud Tasks, Cloud Scheduler, Secret Manager, Artifact Registry, Firestore, etc.).
 *   **Service Account & IAM**: Creates a dedicated service account (`shoppable-video-sa`) and assigns minimal required IAM roles for executing pipeline jobs, cloud functions, and web applications.
 *   **Artifact Registry**: Creates a Docker repository (`shoppable-video`) to store container images for pipeline jobs and backend services.
@@ -36,6 +40,7 @@ module "project_setup" {
 
 ## Inputs
 
+<!-- mdformat off -->
 | Name | Type | Description | Default | Required |
 | :--- | :--- | :--- | :--- | :--- |
 | `project_id` | `string` | The Google Cloud Project ID. | n/a | Yes |
@@ -48,12 +53,15 @@ module "project_setup" {
 | `google_ads_customer_id` | `string` | The Google Ads Customer ID (determines if developer token secret is required). | `null` | No |
 | `labels` | `map(string)` | A map of key/value label pairs to assign to resources. | `{}` | No |
 | `secrets_config` | `object(...)` | Configuration object specifying secret file mappings and directory locations. | `{...}` | No |
+<!-- mdformat on -->
 
 ## Outputs
 
+<!-- mdformat off -->
 | Name | Description |
 | :--- | :--- |
 | `service_account_email` | The email address of the created service account. |
 | `api_key_secret_id` | The Secret Manager ID storing the Gemini API key. |
 | `repository_id` | The ID of the Artifact Registry repository. |
 | `secret_ids` | A map of secret objects (ID and version) compatible with backend and pipeline modules. |
+<!-- mdformat on -->

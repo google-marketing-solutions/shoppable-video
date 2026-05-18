@@ -1,100 +1,45 @@
-# start dev server
+# Shoppable Video - Backend API
 
+This is the FastAPI backend for the Shoppable Video Accelerator. It serves as
+the API layer, handling authentication, serving data from Firestore, and
+managing user interactions.
+
+For full local development setup instructions for the entire web application
+(frontend + backend), please refer to the
+[**Web Application Parent README**](../README.md).
+
+## Quick Start
+
+### 1. Environment Configuration
+
+Ensure you have a `.env` file in this directory. See
+[Web Application Parent README](../README.md#1-backend-setup-fastapi) for the
+required variables.
+
+### 2. Run Development Server
+
+We recommend using `uv` for package management and running the server:
+
+```bash
+# Install dependencies (if not already done via workspace)
+uv sync
+
+# Run the server on port 8000
+uv run uvicorn app.main:app --reload --port 8000
 ```
-source .virtualenv/bin/activate[.fish]
+
+Alternatively, using standard pip/virtualenv:
+
+```bash
+# Activate your virtual environment
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt # If requirements.txt exists, otherwise use uv
+
+# Run uvicorn
 uvicorn app.main:app --reload --port 8000
 ```
 
-# cURL test commands
-
-### CREATE ENTRY
-
-```
-curl -X POST http://localhost:8000/api/video-annotations \
-         -H "Content-Type: application/json" \
-         -d '{
-        "video": { "video_id": "video1234", "gcs_uri": "gcs://this/is/a/uri" },
-        "identified_product" : [{
-                "title": "Cool lamp",
-                "description": "item description",
-                "color_pattern_style_usage" : "color_pattern_style_usage",
-                "category" : "category1",
-                "subcategory": "subcategory2",
-                "image_timestamp_ms" : 1761749979123,
-                "matched_product" : [{
-                        "offer_id" : "matched_offer_id1",
-                        "rank": 1
-                },
-                {
-                        "offer_id" : "matched_offer_id2",
-                        "rank": 2
-                }]
-        }]
-}
-'
-```
-
-### READ ENTRY
-
-```
-curl http://localhost:8000/api/video-annotations/[:id]
-```
-
-### READ ALL
-
-```
-curl http://localhost:8000/api/video-annotations
-```
-
-### UPDATE ENTRY
-
-```
-curl -X PUT http://localhost:8000/api/video-annotations/[:id] \
-         -H "Content-Type: application/json" \
-         -d '{
-        "video": { "video_id": "video1234", "gcs_uri": "gcs://this/is/a/uri" },
-        "identified_product" : [{
-                "title": "Cool lamp",
-                "description": "item description",
-                "color_pattern_style_usage" : "color_pattern_style_usage",
-                "category" : "category1",
-                "subcategory": "subcategory2",
-                "image_timestamp_ms" : 1761749979123,
-                "matched_product" : [{
-                        "offer_id" : "matched_offer_id1",
-                        "rank": 1
-                }]
-        }]
-      }'
-```
-
-### DELETE ENTRY
-
-```
-curl -X DELETE http://localhost:8000/api/video-annotations/[:id]
-```
-
-### ROW DATA SCHEMA IN JSON
-
-```
-{
-  "id": "annotation-id-1234",
-  "video": { "video_id": "video1234", "gcs_uri": "gcs://this/is/a/uri" },
-  "identified_product" : [{
-        "title": "Cool lamp",
-        "description": "item description",
-        "color_pattern_style_usage" : "color_pattern_style_usage",
-        "category" : "category1",
-        "subcategory": "subcategory2",
-        "image_timestamp_ms" : 1761749979123,
-        "matched_product" : [{
-                "offer_id" : "matched_offer_id1",
-                "rank": 1
-        },
-        {
-                "offer_id" : "matched_offer_id2",
-                "rank": 2
-        }]
-  }]
-}
-```
+Once running, you can access the interactive API docs (Swagger) at:
+[http://localhost:8000/docs](http://localhost:8000/docs)

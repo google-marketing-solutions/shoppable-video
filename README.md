@@ -2,150 +2,157 @@
 
 ## Overview
 
-**Turn your video ads into virtual storefronts with the Shoppable Video Accelerator.**
-
-Enhancing [Demand Gen campaigns with Product
-Feeds](https://support.google.com/google-ads/answer/13721750?hl=en)
-drives more conversions, but for large retailers, manually tagging videos with
-relevant products can be time-consuming and difficult to do at scale.
+### Turn your video ads into virtual storefronts.
 
 ![A YouTube video showing product listings](assets/ad_example.png)
 
-Using Gemini, Google's AI, to intelligently map products to your video
-creative, this tool automatically identifies relevant merchandise within video
-content to ensure accurate and engaging ad placements.
+Enriching
+[Demand Gen campaigns with relevant products](https://support.google.com/google-ads/answer/13721750?hl=en)
+drives more conversions. However, when you are managing a large product catalog,
+the process of manually tagging videos with relevant products is time-consuming
+and difficult to scale.
 
-This is achieved by:
+Designed for Performance Marketing teams, Ad Agencies, and Data Engineers
+managing extensive retail catalogs on Google Ads, this solution automates the
+tedious process of matching video creatives to relevant product SKUs. By
+presenting shoppers with similar merchandise to what is featured in your videos,
+you can drive higher engagement and maximize campaign conversion performance.
 
-1) Identifying the products that are being advertised in each video
-2) Finding products sold by the retailer similar to those identified
-in the video
-3) Adding these products to the respective campaigns in Google Ads
+Using the multimodal capabilites of Gemini, Shoppable Video Acclerator
+accomplishes this is through three core steps:
+
+1.  **Identifying** products advertised in each video.
+2.  **Finding** products in your catalog that are similar to those identified in
+    the video.
+3.  **Adding** approved product matches to their respective campaigns and ad
+    groups in Google Ads.
+
+--------------------------------------------------------------------------------
+
+## Table of Contents
+
+*   [Overview](#overview)
+*   [Features](#features)
+*   [How It Works](#how-it-works)
+*   [Deployment Modes](#deployment-modes)
+*   [Installation](#installation)
+    *   [Requirements](#requirements)
+    *   [Required GCP Services and APIs](#required-gcp-services-and-apis)
+    *   [GCP Quotas & Limits](#gcp-quotas--limits)
+    *   [Video Sourcing Options](#video-sourcing-options)
+    *   [Installation Steps](#installation-steps)
+*   [Web Application User Management (IAP)](#web-application-user-management-iap)
+*   [Destroy Deployed Resources](#destroy-deployed-resources)
+*   [Solution Design](#solution-design)
+*   [Cloud Costs](#cloud-costs)
+*   [Local Development & Troubleshooting](#local-development--troubleshooting)
+*   [Contributing](#contributing)
+*   [License](#license)
+*   [Disclaimer](#disclaimer)
+
+--------------------------------------------------------------------------------
 
 ## Features
 
-* **Automated Product Identification:** No need to scan video ads manually to
-find your advertised products. Gemini watches the video for you and logs product
-appearances.
+*   **Automated Video Ingestion:** Pulls YouTube videos directly from your
+    existing Google Ads Demand Gen campaigns.
+*   **AI-powered Product Identification:** Gemini analyzes your video ads and
+    identifies the products being advertised.
+*   **Google Merchant Center Integration:** Retrieves your product inventory
+    directly from Google Merchant Center.
+*   **Vector Search Matching:** Uses multimodal embeddings and BigQuery's Vector
+    Search to match products identified in each video to the specific SKUs in
+    your inventory.
+*   **Google Ads API Integration:** Streamlines the insertion of approved
+    product matches into campaigns and ad groups using the native Google Ads
+    API.
+*   **Web Application:** An easy to use web application for reviewing matches
+    and pushing products to campaigns and ad groups.
 
-* **Google Merchant Center Integration:** Retrieves your product data directly
-from Google Merchant Center via the [Merchant Center BigQuery
-Data Transfer](https://cloud.google.com/bigquery/docs/merchant-center-transfer).
+--------------------------------------------------------------------------------
 
-* **Semantic Matching**: Uses Vector Search & Embeddings to match identified
-products to the specific SKUs in your inventory.
+## How It Works
 
-* **Scalable Cloud Architecture**: Built using Google Cloud to handle thousands
-of videos and millions of products.
+For a deeper technical dive into the cloud architecture, please see the
+[Solution Design](#solution-design) section.
 
-* **Structured Data**: Outputs clean, structured data back into BigQuery, ready
-for further analysis and campaign integration.
+### 1. Identifying Advertised Products in Videos
 
-## How it works
+The solution automatically pulls active public YouTube videos from your existing
+Google Ads Demand Gen campaigns (or from Google Sheets/Cloud Storage). Using
+Gemini's advanced multimodal capabilities, it analyzes the video creative to
+identify featured products and their visual attributes, storing the analysis in
+BigQuery.
 
-For a deeper dive into the solution, please see the
-[Solution Designsection](#solution-design).
-
-There are three key steps to adding products to your Demand Gen video campaigns:
-
-### Identifying the products that are being advertised in each video
-
-Using Gemini's multimodal functionality, this solution analyzes your video
-creative, sourced from **public** YouTube videos or a set of provided Cloud
-Storage locations, and identifies advertised products and their features. This
-data is then stored in BigQuery for later use.
-
+<!-- mdformat off -->
 > [!NOTE]
-> Gemini can only access YouTube videos that are set to **Public**. Private or
-Unlisted videos will be automatically skipped by the processing pipeline. For
-non-public videos, we recommend uploading video files to Google Cloud Storage
-and using the GCS sourcing option.
+> Gemini can only access YouTube videos set to **Public**. Private or
+> Unlisted videos are automatically skipped. For non-public videos, upload the
+> video files to Google Cloud Storage and use the GCS sourcing option.
+<!-- mdformat on -->
 
-### Finding products similar to those identified in the video
+### 2. Finding Similar Products in Inventory
 
-To discover the most relevant products and enable intelligent matching, this
-solution leverages **multimodal embeddings and vector search**.
+To discover the most relevant products, the solution leverages **multimodal
+embeddings and vector search**.
 
-**What are Multimodal Embeddings?** Embeddings are numerical representations of
-information that capture semantic meaning. By using multimodal models, this
-solution can generate embeddings from both text (titles, descriptions) and
-product images, creating a more robust "digital fingerprint" for your inventory.
+*   **Multimodal Embeddings:** Generates a robust "digital fingerprint" for each
+    product in your inventory using metadata (titles, descriptions, attributes)
+    and product images.
+*   **Vector Search:** Efficiently indexes and compares the embeddings of
+    products detected in videos against your entire Merchant Center catalog,
+    identifying the closest matching SKUs based on semantic and visual
+    proximity.
 
-Think of it like assigning a unique identifier to each product based on its
-visual and textual characteristics. Products that are similar in appearance or
-meaning will have fingerprints that are numerically close to each other.
+### 3. Pushing Matches to Google Ads
 
-In this solution, features like a product's title, description, and high-quality
-images are converted into these numerical vectors using a multimodal embedding
-model.
+The solution outputs a list of the most similar products to the ones in the
+video. Using the (optional) web application, marketing teams can easily review
+candidate products and push them directly to Google Ads Demand Gen campaigns.
 
-**How does Vector Search work?** [Vector
-Search](https://cloud.google.com/vertex-ai/docs/matching-engine/overview)
-(sometimes called Approximate Nearest Neighbor or ANN) is a technique that
-efficiently finds the "closest" or most similar embeddings to a given query
-embedding.
+--------------------------------------------------------------------------------
 
-By storing all your product embeddings in a searchable database, the system can
-quickly and intelligently identify which products from your Merchant Center
-catalog are most similar to products detected within your video content.
-
-### Adding these products to their respective campaigns in Google Ads
-
-The output from this data pipeline is a set of matched products and their
-"distance" (or how similar they are) to the identified products in each video.
-
-Using the provided web app, you can audit the output of the solution,
-approve/disapprove matched products, and easily push those products to Google
-Ads campaigns & ad groups.
-
-## **Deployment Modes**
+## Deployment Modes
 
 Shoppable Video Accelerator offers two deployment modes:
 
-1. **Pipeline Only:** Deploys the core data pipeline, including product
-embedding generation, video analysis, and product mapping in BigQuery. This mode
-is suitable for users who want to process data and access results directly in
-BigQuery.
+1.  **Pipeline Only:** Deploys the core analytical data pipeline. This mode is
+    ideal for data teams who wish to process video matches and consume
+    structured results directly within BigQuery.
+2.  **Pipeline + Webapp:** Deploys the core data pipeline alongside a secure web
+    application for streamlined auditing and approval workflows.
 
-2. **Pipeline + Webapp:** Deploys the core data pipeline along with a secure
-web application for auditing and managing matched products. This mode includes
-Identity-Aware Proxy (IAP) protection and a user-friendly interface for manual
-approval workflows.
+--------------------------------------------------------------------------------
 
 ## Installation
 
-This section outlines the steps to install and configure Shoppable Video
-Accelerator.
-
 ### Requirements
 
-To use Shoppable Video Accelerator, you'll need the following:
-
-* A [Google Cloud project](https://console.cloud.google.com) with billing
+*   A [Google Cloud project](https://console.cloud.google.com) with billing
     enabled.
-* [Terraform](https://developer.hashicorp.com/terraform/tutorials/gcp-get-started/install-cli),
-    installed on your local machine or Cloud Shell.
-* [Google Cloud SDK (gcloud CLI)](https://cloud.google.com/sdk/docs/install),
-    installed and [configured](https://cloud.google.com/sdk/docs/initializing).
-* Access to a [Google Merchant Center](https://business.google.com/us/merchant-center/)
-    account, specifically for setting up the [Merchant Center Transfer in
-    BigQuery](https://cloud.google.com/bigquery/docs/merchant-center-transfer).
-* \[Optional\] Access to a Google Ads account, specifically for setting up the
-    [Google Ads Data Transfer in BigQuery](https://docs.cloud.google.com/bigquery/docs/google-ads-transfer)
-* \[Optional\] [Node.js and npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
-    installed, specifically if you intend to deploy the web application.
+*   [Terraform](https://developer.hashicorp.com/terraform/tutorials/gcp-get-started/install-cli)
+    (v1.11+ recommended).
+*   [Google Cloud CLI (gcloud)](https://cloud.google.com/sdk/docs/install),
+    configured and authenticated.
+*   Access to a
+    [Google Merchant Center](https://business.google.com/us/merchant-center/)
+    account for BigQuery Data Transfer setup.
+*   *(Optional)* Access to a Google Ads account for pulling videos automatically
+    from Google Ads and pushing products to Demand Gen campaigns.
+*   *(Optional)* Node.js and npm (if deploying and modifying the web application
+    locally).
 
-Shoppable Video Accelerator uses
-[Terraform](https://developer.hashicorp.com/terraform/tutorials/gcp-get-started/infrastructure-as-code)
-to automate the deployment of resources on Google Cloud Platform, streamlining
-the setup process.
+### Required GCP Services and APIs
 
-#### **Google Cloud Platform Services and APIs**
-
+<!-- mdformat off -->
 > [!IMPORTANT]
-> Terraform will automatically enable most of these APIs during installation.
-However, the **Cloud Resource Manager** and **Service Usage** APIs must be
-enabled manually before running Terraform (see step 2 below).
+> Terraform automatically enables most required APIs. However, the
+> **Cloud Resource Manager** (`cloudresourcemanager.googleapis.com`) and
+> **Service Usage** (`serviceusage.googleapis.com`) APIs **must be enabled
+> manually** before running Terraform.
+<!-- mdformat on -->
+
+Key APIs utilized by the solution include:
 
 * **Core Services:**
   * [IAM (Identity and Access Management)](https://cloud.google.com/iam/docs/overview) (iam.googleapis.com)
@@ -155,14 +162,17 @@ enabled manually before running Terraform (see step 2 below).
 * **Development and Deployment:**
   * [Cloud Build API](https://cloud.google.com/cloud-build/docs/overview) (cloudbuild.googleapis.com)
   * [Artifact Registry API](https://cloud.google.com/artifact-registry/docs/overview) (artifactregistry.googleapis.com)
-* **Serverless Compute and Task Management:**
+* **Serverless Compute and Orchestration:**
   * [Cloud Functions API](https://cloud.google.com/functions/docs/overview) (cloudfunctions.googleapis.com)
   * [Cloud Run API](https://cloud.google.com/run/docs/overview) (run.googleapis.com)
   * [Cloud Scheduler API](https://cloud.google.com/scheduler/docs) (cloudscheduler.googleapis.com)
   * [Cloud Tasks API](https://cloud.google.com/tasks/docs) (cloudtasks.googleapis.com)
-* **Data and Analytics:**
+  * [Pub/Sub API](https://cloud.google.com/pubsub/docs) (pubsub.googleapis.com)
+* **Data and Storage:**
   * [BigQuery API](https://cloud.google.com/bigquery/docs) (bigquery.googleapis.com)
   * [BigQuery Data Transfer Service API](https://cloud.google.com/bigquery/docs/merchant-center-transfer) (bigquerydatatransfer.googleapis.com)
+  * [Firestore API](https://cloud.google.com/firestore/docs) (firestore.googleapis.com)
+  * [Firebase Rules API](https://firebase.google.com/docs/rules) (firebaserules.googleapis.com)
   * [Google Sheets API](https://developers.google.com/sheets/api/overview) (sheets.googleapis.com)
   * [Cloud Storage API](https://cloud.google.com/storage) (storage.googleapis.com)
   * [YouTube Data API](https://developers.google.com/youtube/v3) (youtube.googleapis.com)
@@ -177,6 +187,12 @@ enabled manually before running Terraform (see step 2 below).
   * [Compute Engine API](https://cloud.google.com/compute/docs) (compute.googleapis.com)
   * [Cloud DNS API](https://cloud.google.com/dns/docs/overview) (dns.googleapis.com)
   * [Cloud VPC Access API](https://cloud.google.com/vpc/docs/configure-serverless-vpc-access) (vpcaccess.googleapis.com)
+
+
+> Terraform will automatically enable most of these APIs during installation.
+However, the **Cloud Resource Manager** and **Service Usage** APIs must be
+enabled manually before running Terraform (see step 2 below).
+
 
 #### **Service Account**
 
@@ -193,354 +209,406 @@ The solution will create a service account with the following permissions:
 * [roles/secretmanager.viewer](https://cloud.google.com/secret-manager/docs/access-control#secretmanager.viewer)
 * [roles/storage.objectViewer](https://cloud.google.com/storage/docs/access-control/iam-roles#storage.objectViewer)
 * [roles/aiplatform.user](https://cloud.google.com/vertex-ai/docs/general/access-control#aiplatform.user)
+* [roles/datastore.user](https://cloud.google.com/datastore/docs/access-control#roles)
+
+### GCP Quotas & Limits
+
+<!-- mdformat off -->
+> [!WARNING]
+> Multimodal video analysis (`gemini-3-flash-preview`) and batch
+> embedding generation (`gemini-embedding-2`) can consume significant
+> Generative Language API / Vertex AI quotas. Before processing large backlogs
+> of videos or massive Merchant Center catalogs, verify your project-level
+> **Requests Per Minute (RPM)** and **Tokens Per Minute (TPM)** quotas in the
+> Google Cloud Console to prevent rate-limiting failures.
+<!-- mdformat on -->
+
+--------------------------------------------------------------------------------
 
 ### Video Sourcing Options
 
-Shoppable Video Accelerator can ingest videos from two sources. You can
-configure one or both of these options via Terraform variables:
+The solution can automatically ingest videos from **Google Ads** (recommended) or manually via **Google Sheets** (allowing YouTube Video IDs or Google Cloud Storage URIs).
 
-> [!WARNING]
-> Gemini can only access YouTube videos that are set to **Public**. Private or
-Unlisted videos will be automatically skipped by the pipeline. For non-public
-videos, you must upload the files to Google Cloud Storage and use the GCS
-sourcing option.
+For detailed configuration requirements, required formats, and IAM permission setup for both options, please see the [**Data Pipeline Ingestion Guide**](src/pipeline/README.md#video-sourcing-options).
 
-#### Option 1. Google Ads Data Transfer (Recommended)
 
-Automatically pulls YouTube videos from your existing Google Ads Demand Gen
-campaigns.
-
-* **Prerequisite:** You must have the [Google Ads Data Transfer](https://cloud.google.com/bigquery/docs/google-ads-transfer)
-set up in BigQuery.
-* **Configuration:** Set the `google_ads_customer_id` variable to your Google Ads Customer ID.
-
-#### Option 2. Google Sheet
-
-Allows you to manually specify a list of YouTube Video IDs or Google Cloud
-Storage (GCS) URIs.
-
-* **Configuration:** Set the `spreadsheet_id` variable.
-* **Permissions:** You must share the Google Sheet with the
-**Service Account email** created by Terraform (e.g.,
-`shoppable-video-sa@your-project.iam.gserviceaccount.com`).
-* **Format:** The Google Sheet must contain two specific tabs:
-  * **`VideoIDs`**: List YouTube Video IDs in column A, starting from row 2 (row 1 should be a "video_id" header).
-  * **`GCS`**: List GCS URIs (e.g., `gs://my-bucket/video.mp4` or `gs://my-bucket/videos/`) in column A, starting from row 2 (row 1 should be a "GCS URI" header).
+--------------------------------------------------------------------------------
 
 ### Installation Steps
 
-Follow these steps to install and deploy Shoppable Video Accelerator:
-
 #### 1. Clone the Repository
-
-Clone the repository using Cloud Shell or your local machine.
 
 ```bash
 git clone https://github.com/google-marketing-solutions/shoppable-video.git
+cd shoppable-video
 ```
 
-#### 2. Enable APIs & Access in your Google Cloud Project
+#### 2. Enable Prerequisite APIs
 
-Before deploying, ensure the following APIs are enabled in your Google Cloud
-project:
+Ensure the base management APIs are active in your GCP project:
 
-* [Cloud Resource Manager
-    API](https://console.cloud.google.com/apis/library/cloudresourcemanager.googleapis.com)
-    (cloudresourcemanager.googleapis.com)
-* [Service Usage
-    API](https://console.cloud.google.com/apis/library/serviceusage.googleapis.com)
-    (serviceusage.googleapis.com)
+```bash
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
+```
 
-All other APIs will be enabled automatically by Terraform.
+*Note: If running Terraform as a human user, ensure you have
+`roles/bigquery.dataOwner` or `roles/bigquery.dataEditor` permissions.*
 
-If you are running Terraform as a human user, ensure that you have the
-appropriate BigQuery role (either bigquery.dataOwner or bigquery.dataEditor). If
-you can't apply this role with project-level access, then complete the
-instructions until the solution dataset is created (and TF fails), then grant
-dataset-level access manually and rerun Terraform.
+#### 3. Configure Terraform Variables
 
-#### 3. Provide Values for Variables
+Create a `variables.tfvars` file inside the `terraform/` directory. **Only
+specify optional variables if overriding defaults.**
 
-Create a variables.tfvars file in the terraform/ directory and provide the
-following values ([click here for
-details](https://developer.hashicorp.com/terraform/language/values/variables#variable-definitions-tfvars-files)). **Only update optional values when required.**
-
+<!-- mdformat off -->
 | Group | Variable | Description | Required | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| **Core** | `project_id` | Google Cloud Project ID | **Yes** | |
-| | `location` | [Google Cloud region](https://cloud.withgoogle.com/region-picker) to use. | No | `us-central1` |
-| | `service_account` | Name of the service account to create. | **Yes** | |
-| | `deploy_webapp` | Whether to deploy the web application. | No | `false` |
-| **Data Sources** | `merchant_id` | Google Merchant Center ID. | **Yes** | |
-| | `google_ads_customer_id` | Google Ads Customer ID for YouTube video sourcing. | No | `null` |
-| | `spreadsheet_id` | Google Sheet ID for manual video/GCS URI sourcing. | No | `null` |
-| **Pipeline Tuning** | `refresh_window_days` | Lookback window (days) for new products and videos. | No | `7` |
-| | `number_of_matched_products` | Top matching products to retrieve for each video. | No | `10` |
-| | `product_limit` | Number of products to process per batch. | No | `1000` |
-| | `video_limit` | Number of videos to process per batch. | No | `10` |
-| **AI & Models** | `generative_model_name` | [Gemini model](https://ai.google.dev/gemini-api/docs/models#model-variations) for video analysis. | No | `gemini-2.5-flash` |
-| | `embedding_model_name` | Model for generating product embeddings. | No | `gemini-embedding-2-preview` |
-| | `vector_search_embedding_dimensions` | Dimensions for the embedding vectors. | No | `3072` |
-| | `embed_images` | Whether to use product images for embedding generation. | No | `true` |
-| | `num_images_to_embed` | Number of images per product to include in embedding. | No | `3` |
-| **Infrastructure** | `bigquery_dataset_id` | Name of the BigQuery dataset to create. | No | `shoppable_video` |
-| | `repository_id` | ID of the Artifact Registry repository. | No | `shoppable-video` |
-| | `gcs_embeddings_bucket_name` | GCS bucket name to store embeddings. | No | `shoppable-video-embeddings` |
-| | `gcs_bucket_ttl_days` | Days after which to delete objects in the bucket. | No | `90` |
+| **Core** | `project_id` | Google Cloud Project ID. | **Yes** | |
+| | `location` | GCP region for resource deployment. | No | `us-central1` |
+| | `service_account` | Service account name for pipeline execution. | No | `shoppable-video-sa` |
+| | `deploy_webapp` | Whether to deploy the secure web application. | No | `false` |
+| **Data Sources** | `merchant_id` | Google Merchant Center Account ID. | **Yes** | |
+| | `google_ads_customer_id` | Google Ads Customer ID (MCC) for video sync & pushes. | No | `null` |
+| | `spreadsheet_id` | Google Sheets ID for manual video/GCS sourcing. | No | `null` |
+| **AI Models** | `generative_model_name` | Gemini model for multimodal video analysis. | No | `gemini-3-flash-preview` |
+| | `embedding_model_name` | Gemini model for product & video embeddings. | No | `gemini-embedding-2` |
+| | `vector_search_embedding_dimensions` | Dimensionality of embedding vectors (768, 1536, 3072). | No | `3072` |
+| | `embed_images` | Whether to generate embeddings from product images. | No | `true` |
+| | `num_images_to_embed` | Number of images to embed per product SKU. | No | `3` |
+| **Pipeline Tuning** | `product_limit` | Max products to embed per batch execution. | No | `1000` |
+| | `video_limit` | Max videos to analyze per batch execution. | No | `10` |
+| | `number_of_matched_products` | Top matching products retrieved per identified item. | No | `10` |
+| **Infrastructure** | `bigquery_dataset_id` | BigQuery dataset name. | No | `shoppable_video` |
+| | `repository_id` | Artifact Registry repository ID for containers. | No | `shoppable-video` |
+| **Webapp Config** | `firestore_database_id` | Firestore database ID (use `(default)` for default). | No | `(default)` |
+| | `iap_config` | IAP configuration object. **⚠️ External users must override `access_members` with their own domain/emails to avoid being locked out.** | No | `{enable_iap=true, access_members=["domain:google.com"]}` |
+| | `dns_config` | Configures automated Cloud DNS record creation (`create_record`, `managed_zone_name`, `record_name`, etc.). | No | `{create_record=false, create_zone=false, ...}` |
+| | `lb_config` | Configures Load Balancer, CDN, and SSL settings (`domain_name`, `enable_cdn`, `use_managed_certs`, etc.). | No | `{enable_cdn=true, use_managed_certs=true, ...}` |
+| **Automation** | `enable_scheduling` | If false, scheduled queries/jobs deploy paused for testing. | No | `false` |
+<!-- mdformat on -->
 
-**Example terraform/variables.tfvars file:**
+**Example `terraform/variables.tfvars`:**
 
-```text
+```hcl
 # Core Settings
 project_id      = "your-gcp-project-id"
 location        = "us-central1"
 service_account = "shoppable-video-sa"
-deploy_webapp   = false
+deploy_webapp   = true
 
 # Data Sources
-merchant_id     = "123456789"
+merchant_id            = "123456789"
 google_ads_customer_id = "1234567890"
-spreadsheet_id  = "your-spreadsheet-id"
+spreadsheet_id         = "your-spreadsheet-id"
 
-# Pipeline Tuning
-refresh_window_days        = "14"
-number_of_matched_products = 5
-product_limit              = 500
-video_limit                = 20
+# AI Models & Tuning
+generative_model_name = "gemini-3-flash-preview"
+product_limit         = 1000
+video_limit           = 10
 
-# AI Models
-generative_model_name              = "gemini-2.5-flash"
-embedding_model_name               = "gemini-embedding-2-preview"
-vector_search_embedding_dimensions = 3072
-embed_images                       = true
-num_images_to_embed                = 3
+# Webapp & Automation
+firestore_database_id = "(default)"
+enable_scheduling     = true
 
-# Infrastructure
-bigquery_dataset_id        = "my_shoppable_video_dataset"
-repository_id              = "my-shoppable-video-repo"
-gcs_embeddings_bucket_name = "my-shoppable-video-embeddings"
-gcs_bucket_ttl_days        = 120
+# Advanced Webapp DNS (Optional)
+lb_config = {
+  enable_cdn        = true
+  domain_name       = "app.example.com"
+  use_managed_certs = true
+}
 ```
 
-#### 4. Deploy Shoppable Video Accelerator
+#### DNS and Domain Logic
 
-To deploy Shoppable Video Accelerator using Terraform, run the following
-commands:
+The web application infrastructure employs a **3-Tier DNS Logic** to accommodate
+environments ranging from local development to production:
 
-> \[\!WARNING\] If you are running Terraform using Cloud Shell, you may need to
-> update Terraform to at least v1.11
+<!-- mdformat off -->
+| Scenario | Config Setting | Outcome |
+| :--- | :--- | :--- |
+| **Development / Nip.io** | `lb_config.domain_name = null` | A `https://<LB_IP>.nip.io` domain is generated. SSL is provisioned automatically. |
+| **Production / Cloud DNS** | `dns_config = { create_record = true ... }` | A Cloud DNS Managed Zone and A-Record are created automatically. |
+| **Custom Domain** | `lb_config.domain_name = "app.example.com"` | The provided custom domain is utilized (DNS must be managed manually). |
+<!-- mdformat on -->
+
+#### 4. Configure Application Secrets & Credentials
+
+The accelerator utilizes Google Secret Manager to securely store API keys,
+developer tokens, and OAuth credentials. During deployment, the `project_setup`
+Terraform module automatically manages these secret versions by reading local
+credential files from **`terraform/modules/project_setup/config/secrets/`**.
+
+<!-- mdformat off -->
+> [!TIP]
+> **Autogenerated Gemini API Key** You do **not** need to manually create
+> or provide a Gemini API key! During deployment, Terraform automatically
+> provisions a secure Google Cloud API Key restricted specifically to the
+> Generative Language API, stores it in Secret Manager
+> (`shoppable_video_api_key`), and seamlessly binds it to the serverless
+> pipeline execution environment.
+<!-- mdformat on -->
+
+Before executing `terraform apply`, you **must populate the remaining required
+secret files** with your legitimate credentials. If a file is missing, Terraform
+will generate it from a template (`*.template.txt`). However, if any file
+contains default placeholder values (e.g., `INSERT_...`), Terraform will abort
+deployment with an explicit error to prevent misconfiguration.
+
+Depending on your deployment mode, ensure the following credential files in
+**`terraform/modules/project_setup/config/secrets/`** are updated:
+
+*   **Google Ads Integration (if `google_ads_customer_id` is provided):**
+
+    *   `developer_token.txt`: Your Google Ads Developer Token required for API
+        authentication. Note that a **Basic Access** or **Standard Access** tier
+        is required for production execution. You can get this from your
+        [Google Ads API Center](https://developers.google.com/google-ads/api/docs/get-started/developer-token).
+    *   `Service Account Access`: Grant the Terraform-generated service account
+        (e.g., `shoppable-video-sa@<project-id>.iam.gserviceaccount.com`)
+        **Standard** access to your Google Ads account (preferably at the MCC
+        level).
+    *   In the Google Ads UI, navigate to **Admin > Access and security**, click
+        the **+** button, enter the service account email, select the
+        appropriate access level, and send the invitation
+        ([learn more](https://developers.google.com/google-ads/api/docs/oauth/service-accounts)).
+
+*   **Web Application Deployment (if `deploy_webapp` is `true`):**
+
+    *   `OAuth 2.0 Credentials`: You must configure the **OAuth Consent Screen**
+        in the Google Cloud Console and add your Cloud Run Load Balancer URL
+        (e.g., `https://<your-domain>/api/auth/callback`) to the authorized
+        redirect URIs
+        ([learn more](https://developers.google.com/identity/protocols/oauth2)).
+    *   `google_client_id.txt`: Your OAuth 2.0 Client ID for secure webapp
+        login.
+    *   `google_client_secret.txt`: Your OAuth 2.0 Client Secret corresponding
+        to the Client ID.
+    *   `session_keys.txt`: A secure, random secret string used for signing
+        session cookies. You can generate a secure key using Python:
+
+    ```bash
+    python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    ```
+
+#### 5. Deploy Infrastructure
+
+Navigate to the `terraform/` directory and initialize Terraform:
+
+```bash
+cd terraform
+terraform init
+```
+
+Apply the configuration:
+
+```bash
+terraform apply -var-file=variables.tfvars
+```
+
+<!-- mdformat off -->
+> [!IMPORTANT]
+> Terraform configures the Merchant Center BigQuery Data Transfer
+> using the newly created service account. For the transfer to succeed, you must
+> either:
 >
-> Follow the
-> [instructions](https://developer.hashicorp.com/terraform/install#linux) (or
-> run this command from the docs below in your terminal.)
->
-> ```bash
-> wget -O - <https://apt.releases.hashicorp.com/gpg> | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-> echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
-> sudo apt update && sudo apt install terraform
-> ```
-
-First, initialize the Terraform configuration:
-
-`terraform init`
-
-Then, apply the Terraform configuration. This will display the changes to be
-applied and prompt you for confirmation:
-
-`terraform apply -var-file=variables.tfvars`
-
-Type `yes` and press Enter to confirm the deployment.
-
-> \[\!IMPORTANT\] Terraform will try to set up the Merchant Center Transfer
-> using the credentials of the newly created service account. In order to get
-> the transfer to succeed, you will need to either
->
-> * [Grant the service
->     account](https://support.google.com/merchants/answer/12160472)
+> *   [Grant the service account](https://support.google.com/merchants/answer/12160472)
 >     "Performance and insights" access in Merchant Center.
-> * Replace the service account with a human user who has access to
->     Merchant Center.
->   * Go to BigQuery \> Data Transfers \> merchant\_center\_transfer \>
->         Configuration
->   * Click "Update Credentials"
+> *   Update the transfer credentials in BigQuery with a human user account
+>     possessing Merchant Center access (BigQuery > Data Transfers >
+>     `merchant_center_transfer` > Configuration > Update Credentials).
 >
-> If this is your first time using the Merchant Center Transfer, your `terraform
-> apply` might fail with a "table not found" error. It can take up to 24 hours
-> for the Merchant Center transfer table to become available. Once the transfer
-> succeeds and the table exists in BigQuery, run the apply command again.
+> *Note: Initial BQ Data Transfer table creation can take up to 24 hours. If
+> `terraform apply` initially fails due to missing tables, re-run the apply
+> command once the transfer completes.*
+<!-- mdformat on -->
 
-Lastly, you will need to enable the two newly-created Cloud Scheduler jobs.
-(Terraform sets the jobs to `PAUSED` to prevent the solution from running
-inadvertently.)
+#### 6. Enabling Automation & Manual Execution
 
-To enable the jobs:
+The terraform variable, `enable_scheduling`, is set to `false` by default to
+facilitate manual QA testing. You can enable Cloud Scheduler jobs and BigQuery
+scheduled queries via the Terraform variable or by using the gcloud CLI commands
+below.
 
-1. Navigate to **Cloud Scheduler** in the Google Cloud Console.
-2. Find the jobs named `scheduled-queue-products` and `scheduled-queue-videos`.
-3. For each job, click the toggle in the "State" column to change it from
-    "Paused" to "Enabled".
-
-You can also force a manual run of the job to check if everything is working as
-expected; look at Cloud Logging or the output BQ table. To force a manual run:
-
-1. In the Cloud Scheduler page, click on the job you want to run
-    (`queue-products-job` or `scheduled-queue-videos`).
-2. Click the **"Force run"** button at the top of the page.
-
-Alternatively, you can use the `gcloud` CLI:
-
-To enable a job:
+To enable or manually trigger jobs via the gcloud CLI:
 
 ```bash
-gcloud scheduler jobs enable scheduled-queue-products --project=[YOUR_PROJECT_ID]
-gcloud scheduler jobs enable scheduled-queue-videos --project=[YOUR_PROJECT_ID]
+# Enable Scheduler Jobs
+gcloud scheduler jobs enable scheduled-queue-videos --project=<project_id>
+gcloud scheduler jobs enable shoppable-video-ads-insertion-schedule --project=<project_id>
+
+# Force Manual Execution
+gcloud scheduler jobs run scheduled-queue-videos --project=<project_id>
+gcloud scheduler jobs run shoppable-video-ads-insertion-schedule --project=<project_id>
 ```
 
-To force a manual run:
+--------------------------------------------------------------------------------
+
+## Web Application User Management (IAP)
+
+If you deployed the secure web application (`deploy_webapp = true`), access is
+protected by Google Cloud Identity-Aware Proxy (IAP). By default, Terraform
+grants initial access to the entities defined in the `iap_config.access_members`
+variable (e.g., your organization's Google Workspace domain or specific user
+emails).
+
+To onboard new marketing users, external agencies, or team members
+post-deployment without re-running Terraform, you must grant them the
+**IAP-secured Web App User** (`roles/iap.httpsResourceAccessor`) IAM role.
+
+### Option 1: Via Google Cloud Console (Recommended)
+
+1.  Navigate to **Security > Identity-Aware Proxy** in the Google Cloud Console.
+2.  Under the **HTTPS Resources** tab, locate your backend web application
+    resource (named `<repository_id>-backend`).
+3.  Select the resource and click **Add Principal** in the right-hand info
+    panel.
+4.  Enter the new user's email address or Google Group email.
+5.  Select the role: **Cloud IAP > IAP-secured Web App User**.
+6.  Click **Save**. The user can now immediately log into the web application.
+
+### Option 2: Via gcloud CLI
+
+You can also grant access programmatically using the gcloud CLI by targeting the
+underlying IAP Web backend service IAM policy:
 
 ```bash
-gcloud scheduler jobs run scheduled-queue-products --project=[YOUR_PROJECT_ID]
-gcloud scheduler jobs run scheduled-queue-videos --project=[YOUR_PROJECT_ID]
+gcloud iap web services add-iam-policy-binding <BACKEND_SERVICE_NAME> \
+    --resource-type=backend-services \
+    --member='user:new-user@example.com' \
+    --role='roles/iap.httpsResourceAccessor' \
+    --project=<project_id>
 ```
+
+*(Note: You can find your exact `<BACKEND_SERVICE_NAME>` in the GCP Console
+under Compute Engine > Backend Services or by running `gcloud compute
+backend-services list`).*
+
+--------------------------------------------------------------------------------
 
 ## Destroy Deployed Resources
 
-To remove all Shoppable Video Accelerator resources from your Google Cloud
-project, run the following command from the terraform/ directory:
+To decommission and remove all Shoppable Video Accelerator resources from your
+GCP project, run:
 
-`terraform destroy -var-file=variables.tfvars`
+```bash
+cd terraform
+terraform destroy -var-file=variables.tfvars
+```
 
-Type `yes` and press Enter to confirm the deletion of all deployed resources.
+--------------------------------------------------------------------------------
 
 ## Solution Design
 
-![A diagram describing the solution design](assets/solution_architecture.png)
+For a detailed breakdown of individual component architectures, directories, and schemas:
+*   Refer to the [**Data Pipeline Architecture**](src/pipeline/README.md) for the background ingestion, embedding, and matching jobs.
+*   Refer to the [**Web Application Architecture**](src/webapp/README.md) for the API backend, Angular frontend, data sync, and ad mutation services.
 
-### Product Embeddings
+### 1. Product Embeddings Pipeline
 
-1. On a scheduled basis (daily by default), the **Queue Products** Cloud Run
-    job:
-    1. Queries BigQuery to identify the set of products from Merchant Center
-        that do not yet have an embedding.
-    2. Pushes new products to the **`product-embeddings-queue`** in Cloud
-        Tasks.
-2. Cloud Tasks orchestrates a call to the **Generate Embedding** Cloud Function
-    for each product.
-3. The **Generate Embedding** function:
-    1. Gets the text to embed based on the product's title, description, and
-        other attributes.
-    2. Makes an HTTP request to Gemini's `embedContent` endpoint which returns
-        an embedding vector.
-    3. Writes the embedding to the `product_embeddings` table in BigQuery.
+1.  The **Queue Products** Cloud Run job (`queue-products-tf`) is triggered
+    automatically via Pub/Sub (`latest-products-completed`) whenever the
+    Merchant Center BigQuery transfer finishes.
+2.  It identifies new product SKUs lacking embeddings and pushes tasks to the
+    `generate-embedding-queue-tf` Cloud Task queue.
+3.  Cloud Tasks invokes the **Generate Embedding** Cloud Function
+    (`generate-embedding-tf`), which calls the Gemini `embedContent` endpoint
+    and stores vector embeddings in the BigQuery `product_embeddings` table.
 
-Here is an example of the text used to generate an embedding for a product from
-Merchant Center:
+### 2. Video Inventory Analysis Pipeline
 
-```text
-Title: Google Pixel 10
-Brand: Google
-Product Category: Electronics > Communications > Telephony > Mobile Phones
-Product Type: Mobile Phones
-Color: Obsidian
-Description: The Google Pixel 10 is the latest smartphone from Google, featuring
-a powerful new processor, a stunning display, and an advanced camera system.
-```
+1.  The **Queue Videos** Cloud Run job (`queue-videos-tf`) executes every 6
+    hours to pull unprocessed videos from Google Ads or Google Sheets.
+2.  Unprocessed videos are dispatched to the `video-inventory-analysis-queue-tf`
+    Cloud Task queue.
+3.  The **Analyze Video** Cloud Function (`analyze-video-tf`) processes each
+    video via Gemini (`gemini-3-flash-preview`), identifies featured products,
+    generates identified product embeddings, and logs records to the BigQuery
+    `video_analysis` table.
 
-### Video Inventory Analysis
+### 3. Product Matching & Data Synchronization
 
-1. On a scheduled basis (every 6 hours by default), the **Queue Videos** Cloud
-    Run job:
-    1. Executes queries to retrieve the set of unprocessed videos from:
-        1. Google Ads (via Google Ads BigQuery Data Transfer)
-        2. From a user-provided Google Sheet which can contain either Youtube
-            Video IDs (e.g.
-            [`dQw4w9WgXcQ`](https://www.youtube.com/watch?v=dQw4w9WgXcQ)) or
-            Cloud Storage URIs (e.g. `gs://bucket_name/dir/file`)
-    2. Filters out any videos that have already been processed by checking
-        against the `video_analysis` table in BigQuery.
-    3. Pushes new videos to the **`video-analysis-queue`** in Cloud Tasks.
-2. Cloud Tasks orchestrates a call to the **Analyze Video** Cloud Function for
-    each video.
-3. The **Analyze Video** function:
-    1. Temporarily uploads the video file (for GCS URIs) to the Gemini File API
-        or uses the URL directly for Youtube videos.
-    2. Makes an API call to Gemini's multimodal model to identify the relevant
-        products and details in the video.
-    3. Generates an embedding for each identified product.
-    4. Writes the set of identified products to the `video_analysis` table in
-        BigQuery.
-
-Here is an example of the text used to generate an embedding for a product
-identified in a video:
-
-```text
-Title: Black-colored Smartphone with Advanced Camera
-Description: A sleek, black-colored smartphone with a large edge-to-edge display
-and a prominent module on the rear housing multiple camera lenses.
-Color, Pattern, Style, Usage: Matte black finish, minimalist style, used for
-capturing high-quality photographs.
-Category: Electronics
-Subcategory: Mobile Phones
-```
-
-### Product / Video Mapping
-
-A BigQuery table (`matched_products`) is materialized by a scheduled query to
-join the embeddings of products identified in videos with the most similar
-products from Merchant Center.
-
-1. A scheduled query runs periodically (every 24 hours by default) to find
-    newly identified products from video analysis that have not yet been mapped.
-2. For each identified product, the query uses the `VECTOR_SEARCH` function in
-    BigQuery to find the most similar products from the `product_embeddings`
+1.  A BigQuery scheduled query (`matched_products_scheduled`) executes every 6
+    hours on newly identified products and finds the top matching products in
+    your catalog using BigQuery `VECTOR_SEARCH`.
+2.  The top matching products are appended to the `matched_products` BigQuery
     table.
-3. The `VECTOR_SEARCH` function calculates the distance between the embedding
-    of the identified product and the embeddings of all the products in Merchant
-    Center.
-4. The `top_k` (configurable, default is 10) products with the smallest
-    distance (i.e., the most similar products) are stored in the
-    `matched_products` table for each identified product.
+3.  **Event-Driven Sync (if `deploy_webapp` is `true`):** Upon completion, the
+    scheduled query fires a Pub/Sub notification (`matched-products-completed`),
+    instantly triggering the **Data Sync** Cloud Run job (`data-sync`).
+4.  `data-sync` mirrors the latest videos, matched products, and inventory
+    metadata from BigQuery into **Firestore**, making the data immediately
+    available to the Angular web application.
+
+### 4. Ads Insertion Service
+
+1.  Marketing users interact with the Angular frontend to filter, audit, and
+    approve matched products for specific ad groups.
+2.  Approved push requests are submitted to Firestore for processing by a batch
+    job.
+3.  The **Ads Insertion** Cloud Run job (`ads-insertion`), running on a
+    15-minute schedule, picks up pending push requests from Firestore. It
+    connects to the native Google Ads API via GAQL, executes the ad group
+    insertion mutations, and updates Firestore with enriched success metrics or
+    detailed error logs (`GoogleAdsException`).
+    *   **Additive Synchronization:** To protect existing campaign structures,
+        the insertion job performs strictly additive updates:
+        *   If an ad group targets all products, it converts the structure to
+            target by specific Item IDs.
+        *   If the ad group is already subdivided by Item ID, it appends the new
+            products to the existing hierarchy.
+        *   If there is a preexisting complex or "dirty" tree (e.g., subdivided
+            by Brand or Category), the job makes no changes.
+
+--------------------------------------------------------------------------------
 
 ## Cloud Costs
 
-The primary cost drivers for Shoppable Video Accelerator are:
+The primary cost drivers for the Shoppable Video Accelerator depend on your
+deployment mode:
 
-* **Vertex AI / Gemini API:**
-  * **Multimodal Analysis:** Analyzing video content with Gemini (e.g.,
-  `gemini-2.5-flash`) incurs costs based on the number of input tokens (video
-  duration/frames) and output tokens.
-  * **Embeddings:** Generating numerical vectors for products and identified
-  products via the `embedContent` endpoint.
-* **BigQuery:**
-  * **Storage:** Costs for storing product data, video analysis results, and
-  matched product tables.
-  * **Vector Search:** Running the `VECTOR_SEARCH` function to match identified
-  products with your inventory. This is billed based on the amount of data
-  processed during the search.
-  * **Data Transfers:** Standard BigQuery Data Transfer Service storage costs
-  apply for Merchant Center and Google Ads integrations.
-* **Compute (Cloud Functions & Cloud Run):**
-  * Billed based on the execution time and resources (CPU/Memory) used by the
-  queuing jobs and analysis functions.
-* **Networking (Optional Webapp):**
-  * If `deploy_webapp` is enabled, costs include a Global External IP address,
-  Load Balancer usage, and potential data egress.
+### Pipeline Only
 
-Costs scale directly with the volume of videos analyzed and the number of
-products in your Merchant Center catalog. We recommend starting with a small
-subset of videos and products to estimate total costs for your specific scale.
+*   **Vertex AI / Gemini API:** Multimodal video analysis
+    (`gemini-3-flash-preview`) billed by input/output tokens, and vector
+    embedding generation (`gemini-embedding-2`).
+*   **BigQuery:** Storage of product/video tables, BigQuery Data Transfer
+    service costs, and `VECTOR_SEARCH` query processing.
+*   **Serverless Compute:** Execution time and resource allocation (CPU/Memory)
+    for Cloud Functions, Cloud Run jobs, and Cloud Tasks orchestration.
+
+### Webapp (Additional Costs)
+
+*   **Firestore:** Document reads, writes, and storage supporting web
+    application operations and status tracking.
+*   **Serverless Compute:** Execution time and resource allocation (CPU/Memory)
+    for Cloud Run services and jobs (`data-sync`, `ads-insertion`).
+*   **Networking & Security:** External Global IP, HTTPS Load Balancer, and
+    Identity-Aware Proxy (IAP) usage.
+
+*We recommend initiating deployment with a limited subset of videos and products
+to establish cost baselines for your specific operating scale.*
+
+--------------------------------------------------------------------------------
+
+## Local Development & Troubleshooting
+
+Detailed guides for local development, component configuration, and system troubleshooting have been moved to their respective directories:
+
+*   **Web Application Development**: For instructions on running the FastAPI backend and Angular frontend locally, configuring `.env` secrets, and troubleshooting webapp/DNS/Load Balancer issues, see the [**Web Application Development Guide**](src/webapp/README.md).
+*   **Data Pipeline Debugging**: For details on running the ingestion/queuing jobs locally and troubleshooting pipeline execution or task queues, see the [**Data Pipeline Guide**](src/pipeline/README.md#local-debugging-dry-run).
+
+--------------------------------------------------------------------------------
 
 ## Contributing
 
-See the [contributing guidelines](contributing.md) for details on how to
-contribute to this project.
+Please review the [Contributing Guidelines](contributing.md) for detailed
+information on how to contribute to the project development.
 
 ## License
 
-This project is licensed under the Apache 2.0 License.
+This project is licensed under the [Apache 2.0 License](LICENSE).
 
 ## Disclaimer
 
 This is not an officially supported Google product. This project is not eligible
-for the [Google Open Source Software Vulnerability Rewards
-Program](https://bughunters.google.com/open-source-security).
+for the
+[Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security).

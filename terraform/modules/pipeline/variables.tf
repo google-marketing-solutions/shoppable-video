@@ -131,17 +131,6 @@ variable "bigquery_dataset_id" {
   type        = string
   description = "The BigQuery dataset ID."
 }
-
-variable "gcs_embeddings_bucket_name" {
-  type        = string
-  description = "The name of the GCS bucket for embeddings."
-}
-
-variable "gcs_bucket_ttl_days" {
-  type        = number
-  description = "The TTL for the GCS bucket."
-}
-
 variable "repository_id" {
   type        = string
   description = "The Artifact Registry repository ID."

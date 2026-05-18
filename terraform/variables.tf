@@ -75,7 +75,7 @@ variable "generative_model_name" {
 variable "embedding_model_name" {
   description = "The name of the Gemini embedding model used for generating product and video embeddings."
   type        = string
-  default     = "gemini-embedding-2-preview"
+  default     = "gemini-embedding-2"
 }
 
 variable "vector_search_embedding_dimensions" {
@@ -164,6 +164,44 @@ variable "iap_config" {
   default = {
     enable_iap     = true
     access_members = ["domain:google.com"]
+  }
+}
+
+variable "dns_config" {
+  description = "Configures automated DNS record creation."
+  type = object({
+    create_record     = bool
+    create_zone       = optional(bool, false)
+    managed_zone_name = optional(string)
+    zone_dns_name     = optional(string)
+    record_name       = optional(string)
+    project_id        = optional(string)
+  })
+  default = {
+    create_record     = false
+    create_zone       = false
+    managed_zone_name = null
+    zone_dns_name     = null
+    record_name       = null
+    project_id        = null
+  }
+}
+
+variable "lb_config" {
+  description = "Configures the Global Load Balancer, CDN, and SSL settings."
+  type = object({
+    enable_cdn        = bool
+    domain_name       = optional(string)
+    ssl_policy        = optional(string, "COMPATIBLE")
+    use_managed_certs = bool
+    custom_cert_names = optional(list(string), [])
+  })
+  default = {
+    enable_cdn        = true
+    domain_name       = null # Defaults to null to allow fallback to 'nip.io'.
+    use_managed_certs = true
+    ssl_policy        = "COMPATIBLE"
+    custom_cert_names = []
   }
 }
 

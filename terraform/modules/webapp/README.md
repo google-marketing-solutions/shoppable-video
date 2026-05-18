@@ -1,10 +1,14 @@
 # Web Application Module
 
-This Terraform module provisions the complete, enterprise-grade web application and API backend for the Shoppable Video solution. It establishes a secure, scalable environment for marketing teams to review AI-generated product matches, curate video feeds, and synchronize ad insertions directly with Google Ads.
+This Terraform module provisions the complete, enterprise-grade web application
+and API backend for the Shoppable Video solution. It establishes a secure,
+scalable environment for marketing teams to review AI-generated product matches,
+curate video feeds, and synchronize ad insertions directly with Google Ads.
 
 ## Architecture Overview
 
 The module orchestrates several specialized submodules to deliver a robust three-tier architecture:
+
 *   **Security & Identity (`./security`)**: Creates dedicated service accounts for the backend API and ad insertion jobs, enforcing least-privilege access to Secret Manager and BigQuery.
 *   **Networking (`./networking`)**: Establishes a secure VPC network, Serverless VPC Access connector, and Cloud NAT to provide static, secure outbound IP addresses for Google Ads API communication.
 *   **Database (`./firestore`)**: Provisions a native Firestore database and composite indexes to manage user sessions, video curation workflows, and ad deployment logs.
@@ -16,6 +20,7 @@ The module orchestrates several specialized submodules to deliver a robust three
 ## Prerequisites
 
 To apply this module, the executing user or service account must have the following roles on the target Google Cloud Project:
+
 *   `roles/compute.admin` (for VPC networks, load balancers, Cloud Armor, Cloud NAT)
 *   `roles/run.admin` (for Cloud Run services and jobs)
 *   `roles/storage.admin` (for frontend static hosting buckets)
@@ -54,6 +59,7 @@ module "webapp" {
 
 ## Inputs
 
+<!-- mdformat off -->
 | Name | Type | Description | Default | Required |
 | :--- | :--- | :--- | :--- | :--- |
 | `project_id` | `string` | The Google Cloud Project ID. | n/a | Yes |
@@ -72,11 +78,14 @@ module "webapp" {
 | `networking_config` | `object(...)` | Custom networking configuration (e.g., subnet CIDR ranges). | `{...}` | No |
 | `iap_config` | `object(...)` | Identity-Aware Proxy (IAP) configuration object. | `{...}` | No |
 | `labels` | `map(string)` | A map of key/value label pairs to assign to resources. | `{}` | No |
+<!-- mdformat on -->
 
 ## Outputs
 
+<!-- mdformat off -->
 | Name | Description |
 | :--- | :--- |
 | `load_balancer_ip` | The global static IP address reserved for the External HTTPS Load Balancer. |
 | `frontend_bucket_url` | The Google Cloud Storage URI (`gs://...`) for the frontend static hosting bucket. |
 | `backend_service_url` | The direct Cloud Run URL of the backend API service (restricted by IAM/IAP). |
+<!-- mdformat on -->
