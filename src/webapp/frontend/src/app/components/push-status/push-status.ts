@@ -75,6 +75,7 @@ export class PushStatusComponent {
     'thumbnail',
     'video',
     'submittingUser',
+    'strategy',
     'status',
     'timestamp',
     'destinationsCount',

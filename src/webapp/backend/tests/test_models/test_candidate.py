@@ -59,8 +59,17 @@ def test_submission_metadata_valid():
       }],
       "submitting_user": "user@example.com",
       "cpc": 1.5,
+      "strategy": candidate_model.ListingGroupStrategy.PRESERVE,
   }
   assert metadata.model_dump() == expected
+
+
+def test_submission_metadata_purge_strategy():
+  """Test SubmissionMetadata with PURGE strategy."""
+  metadata = candidate_model.SubmissionMetadata(
+      strategy=candidate_model.ListingGroupStrategy.PURGE
+  )
+  assert metadata.strategy == candidate_model.ListingGroupStrategy.PURGE
 
 
 def test_submission_metadata_negative_cpc():

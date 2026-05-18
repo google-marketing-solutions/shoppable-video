@@ -260,7 +260,33 @@ limitations under the License.
         <mat-icon>add</mat-icon> Add Destination
       </button>
     </div>
-  </form>
+      <div class="strategy-section">
+        <h3>Listing Strategy</h3>
+        <mat-radio-group [(ngModel)]="selectedStrategy" name="strategy" class="strategy-radio-group">
+          <mat-radio-button value="PRESERVE" [checked]="selectedStrategy === 'PRESERVE'" class="strategy-radio-button">
+            <div class="strategy-label-content">
+              <strong>Preserve existing listings</strong>
+              <span class="strategy-desc">
+                Keeps currently targeted products in the ad groups and only appends the new ones.
+                <span class="strategy-note">Note: May fail if the ad group has an incompatible structure (e.g. partitioned by Brand instead of Product ID).</span>
+              </span>
+            </div>
+          </mat-radio-button>
+          <mat-radio-button value="PURGE" [checked]="selectedStrategy === 'PURGE'" class="strategy-radio-button warning-strategy">
+            <div class="strategy-label-content">
+              <span class="title-row">
+                <strong>Purge and replace existing listings</strong>
+                <span class="warning-badge">Destructive</span>
+              </span>
+              <span class="strategy-desc">
+                Completely removes all currently targeted products from the ad groups and replaces them <strong>only</strong> with the new selection.
+                Use this to completely swap products or to fix/reset incompatible ad group structures.
+              </span>
+            </div>
+          </mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="dialog-actions">
   <button mat-button mat-dialog-close class="cancel-btn">Cancel</button>

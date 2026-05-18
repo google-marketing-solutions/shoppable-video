@@ -62,6 +62,7 @@ def test_ad_group_insertion_status_valid():
       "video_analysis_uuid": "va-1",
       "video": None,
       "submitting_user": None,
+      "strategy": None,
       "status": "COMPLETED",
       "error_message": None,
       "ads_entities": [{
@@ -102,6 +103,7 @@ def test_paginated_ad_group_insertion_status_valid():
           "video_analysis_uuid": "va-1",
           "video": None,
           "submitting_user": None,
+          "strategy": None,
           "status": "COMPLETED",
           "error_message": None,
           "ads_entities": [],

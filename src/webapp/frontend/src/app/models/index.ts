@@ -104,6 +104,7 @@ export interface SubmissionMetadata {
   destinations?: Destination[];
   submittingUser?: string;
   cpc?: number;
+  strategy?: 'PRESERVE' | 'PURGE';
 }
 
 /** Enum for the status of a product match or analysis step. */
@@ -163,6 +164,7 @@ export interface AdGroupInsertionStatus {
   videoAnalysisUuid: string;
   video?: Video;
   submittingUser?: string;
+  strategy?: string;
   status: string;
   errorMessage?: string;
   adsEntities: AdsEntityStatus[];

@@ -370,7 +370,9 @@ def test_update_candidates_transaction_chunking(
   assert final_video_data["stats_matched_count"] == 105
 
 
-def test_insert_submission_requests_success(service, mock_firestore_client):
+def test_insert_submission_requests_success(
+    service, mock_firestore_client, mock_registry
+):
   """Verifies atomic ingestion logic registers internal jobs successfully."""
   mock_batch = mock_firestore_client.batch.return_value
 
@@ -383,9 +385,27 @@ def test_insert_submission_requests_success(service, mock_firestore_client):
       ],
       submitting_user="u",
       cpc=1.0,
+      strategy=candidate.ListingGroupStrategy.PURGE,
   )
   service.insert_submission_requests([req])
   assert mock_batch.set.call_count == 2
+
+  # Verify calls
+  call_args_list = mock_batch.set.call_args_list
+
+  # First call should be req_reference
+  req_ref = mock_registry.get_reference("ads_insertions/req_R")
+  assert call_args_list[0][0][0] == req_ref
+  assert call_args_list[0][0][1]["video_uuid"] == "V"
+  assert call_args_list[0][0][1]["strategy"] == "PURGE"
+
+  # Second call should be deploy_ref
+  deploy_ref = mock_registry.get_reference(
+      "ads_insertions/req_R/deployments/deploy_3"
+  )
+  assert call_args_list[1][0][0] == deploy_ref
+  assert call_args_list[1][0][1]["video_uuid"] == "V"
+  assert call_args_list[1][0][1]["strategy"] == "PURGE"
 
 
 def test_get_ad_group_insertion_statuses_for_video_success(
@@ -542,7 +562,7 @@ def test_update_candidates_with_user_addition(
 
 
 def test_insert_submission_requests_with_destinations(
-    service, mock_firestore_client
+    service, mock_firestore_client, mock_registry
 ):
   """Covers automatic reservation for parent and children blocks."""
   mock_batch = mock_firestore_client.batch.return_value
@@ -559,6 +579,27 @@ def test_insert_submission_requests_with_destinations(
   service.insert_submission_requests([req])
 
   assert mock_batch.set.call_count == 3
+
+  call_args_list = mock_batch.set.call_args_list
+
+  # First call: request
+  req_ref = mock_registry.get_reference("ads_insertions/req_R1")
+  assert call_args_list[0][0][0] == req_ref
+  assert call_args_list[0][0][1]["strategy"] == "PRESERVE"  # Default
+
+  # Second call: first deployment
+  deploy_ref1 = mock_registry.get_reference(
+      "ads_insertions/req_R1/deployments/deploy_3"
+  )
+  assert call_args_list[1][0][0] == deploy_ref1
+  assert call_args_list[1][0][1]["strategy"] == "PRESERVE"
+
+  # Third call: second deployment
+  deploy_ref2 = mock_registry.get_reference(
+      "ads_insertions/req_R1/deployments/deploy_6"
+  )
+  assert call_args_list[2][0][0] == deploy_ref2
+  assert call_args_list[2][0][1]["strategy"] == "PRESERVE"
 
 
 def test_calculate_candidate_deltas_new_approved():

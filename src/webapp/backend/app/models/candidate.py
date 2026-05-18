@@ -36,6 +36,33 @@ class Destination(pydantic.BaseModel):
   ad_group_name: Optional[str] = None
 
 
+class ListingGroupStrategy(str, enum.Enum):
+  """Strategy for handling existing product listings in target ad groups.
+
+  Attributes:
+    PRESERVE: Keeps existing product listings in the ad group and only appends
+      the new ones. This is the recommended and safer option.
+
+      Note: This strategy will fail if the existing ad group has a listing tree
+      that is not partitioned by Product ID (flat item ID).
+
+      Example: If the Ad Group has Product A, and we submit Product B with
+      PRESERVE, the Ad Group will end up with both Product A and Product B.
+
+    PURGE: Completely removes the existing listing tree (and all its products)
+      and rebuilds a clean tree with ONLY the newly submitted products.
+      Use this to completely replace listings, or to reset/fix ad groups that
+      have invalid or incompatible listing tree structures.
+
+      Example: If the Ad Group has Product A, and we submit Product B with
+      PURGE, Product A will be removed, and the Ad Group will ONLY have Product
+      B.
+  """
+
+  PRESERVE = "PRESERVE"
+  PURGE = "PURGE"
+
+
 class SubmissionMetadata(pydantic.BaseModel):
   """Represents additional metadata for submission status.
 
@@ -46,6 +73,7 @@ class SubmissionMetadata(pydantic.BaseModel):
     destinations: List of destinations where the product is submitted.
     submitting_user: The email of the user who submitted the request.
     cpc: The cost per click for the submission.
+    strategy: The strategy for handling existing listings (PRESERVE or PURGE).
   """
 
   request_uuid: Optional[str] = None
@@ -54,6 +82,7 @@ class SubmissionMetadata(pydantic.BaseModel):
   destinations: Optional[list[Destination]] = None
   submitting_user: Optional[str] = None
   cpc: Optional[float] = pydantic.Field(default=None, ge=0.0)
+  strategy: Optional[ListingGroupStrategy] = ListingGroupStrategy.PRESERVE
 
 
 class CandidateStatus(pydantic.BaseModel):

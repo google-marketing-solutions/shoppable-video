@@ -168,6 +168,7 @@ describe('Mappers Utils', () => {
       ],
       submitting_user: 'user@example.com',
       cpc: 1.52,
+      strategy: undefined,
     });
   });
 
@@ -187,6 +188,7 @@ describe('Mappers Utils', () => {
       videoAnalysisUuid: 'video-1',
       video: undefined,
       submittingUser: undefined,
+      strategy: undefined,
       status: 'SUCCESS',
       errorMessage: undefined,
       adsEntities: [],

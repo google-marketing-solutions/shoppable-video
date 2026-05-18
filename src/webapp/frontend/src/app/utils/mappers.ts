@@ -234,6 +234,7 @@ export interface BackendSubmissionMetadata {
   destinations?: BackendDestination[];
   submitting_user?: string;
   cpc?: number;
+  strategy?: 'PRESERVE' | 'PURGE';
 }
 
 /**
@@ -293,6 +294,7 @@ export function mapToBackendCandidateStatus(
           ),
           submitting_user: data.submissionMetadata.submittingUser,
           cpc: data.submissionMetadata.cpc,
+          strategy: data.submissionMetadata.strategy,
         }
       : undefined,
   };
@@ -326,6 +328,7 @@ export function mapToBackendSubmissionMetadata(
     destinations: data.destinations?.map(mapToBackendDestination),
     submitting_user: data.submittingUser,
     cpc: data.cpc,
+    strategy: data.strategy,
   };
 }
 
@@ -361,6 +364,7 @@ export interface BackendAdGroupInsertionStatus {
   video_analysis_uuid: string;
   video?: BackendVideo;
   submitting_user?: string;
+  strategy?: string;
   status: string;
   error_message?: string;
   ads_entities: BackendAdsEntityStatus[];
@@ -425,6 +429,7 @@ export function mapAdGroupInsertionStatus(
     videoAnalysisUuid: data.video_analysis_uuid,
     video: data.video ? mapVideo(data.video) : undefined,
     submittingUser: data.submitting_user,
+    strategy: data.strategy,
     status: data.status,
     errorMessage: data.error_message,
     adsEntities: (data.ads_entities || []).map(mapAdsEntityStatus),

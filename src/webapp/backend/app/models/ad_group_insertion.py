@@ -66,6 +66,7 @@ class AdGroupInsertionStatus(pydantic.BaseModel):
     video_analysis_uuid: The UUID of the video analysis.
     video: Optional Video model associated with the request.
     submitting_user: Optional email of the user who submitted the request.
+    strategy: Optional strategy for handling existing ads (PRESERVE/PURGE).
     status: The overall status of the request.
     error_message: Optional error message if the top-level request failed.
     ads_entities: The list of Ads entities involved.
@@ -76,6 +77,7 @@ class AdGroupInsertionStatus(pydantic.BaseModel):
   video_analysis_uuid: str
   video: Optional[Any] = None
   submitting_user: Optional[str] = None
+  strategy: Optional[str] = None
   status: str
   error_message: Optional[str] = None
   ads_entities: List[AdsEntityStatus]

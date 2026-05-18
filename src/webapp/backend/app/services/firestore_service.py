@@ -754,6 +754,11 @@ class FirestoreService:
               "submitting_user": submission_request.submitting_user,
               "status": "PENDING",
               "offer_ids": offer_ids,
+              "strategy": (
+                  submission_request.strategy.value
+                  if submission_request.strategy
+                  else "PRESERVE"
+              ),
               "timestamp": firestore.SERVER_TIMESTAMP,
           },
       )
@@ -773,6 +778,12 @@ class FirestoreService:
           int(submission_request.cpc * 1e6) if submission_request.cpc else None
       )
 
+      strategy_val = (
+          submission_request.strategy.value
+          if submission_request.strategy
+          else "PRESERVE"
+      )
+
       self._stage_deployments(
           batch_mgr,
           req_reference,
@@ -780,6 +791,7 @@ class FirestoreService:
           offer_ids,
           cpc_micros,
           submission_request.destinations or [],
+          strategy_val,
       )
 
     batch_mgr.commit()
@@ -822,6 +834,7 @@ class FirestoreService:
             video_analysis_uuid=vid_uuid,
             video=vid_obj,
             submitting_user=document_data.get("submitting_user"),
+            strategy=document_data.get("strategy"),
             status=document_data.get("status"),
             error_message=document_data.get("error_message"),
             ads_entities=entities,
@@ -924,6 +937,7 @@ class FirestoreService:
           "request_uuid": request_id,
           "video_analysis_uuid": document_data.get("video_uuid", ""),
           "submitting_user": document_data.get("submitting_user"),
+          "strategy": document_data.get("strategy"),
           "status": document_data.get("status"),
           "error_message": document_data.get("error_message"),
           "timestamp": document_data.get("timestamp"),
@@ -974,6 +988,7 @@ class FirestoreService:
       offer_ids: List[str],
       cpc_micros: Optional[int],
       destinations: List[candidate.Destination],
+      strategy: str,
   ) -> None:
     """Stages deployments into the batch, auto-rotating upon limit breach.
 
@@ -984,6 +999,7 @@ class FirestoreService:
       offer_ids: A list of offer IDs associated with the deployments.
       cpc_micros: The cost-per-click bid in micros, if available.
       destinations: A list of destination configurations.
+      strategy: The listing policy strategy (PRESERVE or PURGE).
     """
     for destination in destinations:
       deploy_ref = req_reference.collection("deployments").document(
@@ -1005,6 +1021,7 @@ class FirestoreService:
               "campaign_id": destination.campaign_id,
               "ad_group_id": destination.ad_group_id,
               "offers": offers_map,
+              "strategy": strategy,
           },
       )
 
@@ -1070,6 +1087,7 @@ class FirestoreService:
             "submitting_user"
         )
         results_by_request[request_id]["status"] = parent_data.get("status")
+        results_by_request[request_id]["strategy"] = parent_data.get("strategy")
         results_by_request[request_id]["timestamp"] = parent_data.get(
             "timestamp"
         )

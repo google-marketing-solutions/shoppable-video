@@ -37,6 +37,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {MatSelectModule} from '@angular/material/select';
+import {MatRadioModule} from '@angular/material/radio';
 import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
 import {
   AdGroupInsertionStatus,
@@ -70,6 +71,7 @@ interface SubmissionRequest {
   destinations: Destination[];
   submittingUser: string;
   cpc?: number;
+  strategy: 'PRESERVE' | 'PURGE';
 }
 
 interface CampaignOption {
@@ -122,6 +124,7 @@ interface ManualDestination {
     MatAutocompleteModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
+    MatRadioModule,
   ],
   templateUrl: './submission-dialog.html',
   styleUrls: ['./submission-dialog.scss'],
@@ -136,6 +139,7 @@ export class SubmissionDialogComponent implements OnInit {
 
   // UI State
   isLoadingAccounts = false;
+  selectedStrategy: 'PRESERVE' | 'PURGE' = 'PRESERVE';
 
   // Services
   private dataService = inject(DataService);
@@ -257,6 +261,7 @@ export class SubmissionDialogComponent implements OnInit {
         destinations,
         submittingUser: this.data.submittingUser,
         cpc: undefined,
+        strategy: this.selectedStrategy,
       },
     ];
 
