@@ -219,7 +219,7 @@ class VideoAnalyzer:
       raise GenerativeAIError(
           f"Video {video_content_name} is not processed yet."
       )
-    logging.info(
+    logging.debug(
         "Uploaded file %s for GCS URI %s is in state ACTIVE, continuing...",
         video_content_name,
         gcs_uri,
@@ -296,3 +296,33 @@ class BigQueryConnector:
     )
     if errors:
       raise BigQueryError(f"Failed to insert rows into BigQuery: {errors}")
+
+  def is_video_already_processed(self, video_uuid: str) -> bool:
+    """Checks if a video has already been successfully analyzed.
+
+    Args:
+      video_uuid: The UUID of the video to check.
+
+    Returns:
+      True if a row with this UUID and status 'SUCCESS' exists, False otherwise.
+
+    Raises:
+      BigQueryError: If the BigQuery query fails.
+    """
+    query = f"""
+        SELECT 1
+        FROM `{self.table_id}`
+        WHERE uuid = @uuid AND status = 'SUCCESS'
+        LIMIT 1
+    """
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter("uuid", "STRING", video_uuid)
+        ]
+    )
+    try:
+      query_job = self.bigquery_client.query(query, job_config=job_config)
+      results = query_job.result()
+      return len(list(results)) > 0
+    except Exception as e:
+      raise BigQueryError(f"Failed to check if video is processed: {e}") from e

@@ -93,3 +93,35 @@ class BigQueryConnector:
         raise BigQueryWriteError(errors)
     except Exception as e:
       raise BigQueryWriteError(e) from e
+
+  def is_product_already_processed(self, offer_id: str) -> bool:
+    """Checks if a product has already been successfully embedded.
+
+    Args:
+      offer_id: The Merchant Center Offer ID.
+
+    Returns:
+      True if a row with this ID exists in BQ, False otherwise.
+
+    Raises:
+      BigQueryReadError: If the BigQuery query fails.
+    """
+    query = f"""
+        SELECT 1
+        FROM `{self.embedding_table_name}`
+        WHERE id = @offer_id
+        LIMIT 1
+    """
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter('offer_id', 'STRING', offer_id)
+        ]
+    )
+    try:
+      query_job = self.client.query(query, job_config=job_config)
+      results = query_job.result()
+      return len(list(results)) > 0
+    except Exception as e:
+      raise BigQueryReadError(
+          f'Failed to check if product is processed: {e}'
+      ) from e

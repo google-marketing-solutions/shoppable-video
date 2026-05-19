@@ -22,6 +22,7 @@ from typing import Optional
 
 from google.cloud import bigquery
 from google.cloud import tasks_v2
+from google.protobuf import duration_pb2
 
 try:
   from shared import common  # pylint: disable=g-import-not-at-top
@@ -144,6 +145,9 @@ class ProductQueuer:
       try:
         # Construct the request body.
         payload = {'product': dataclasses.asdict(product)}
+        duration = duration_pb2.Duration()
+        duration.FromSeconds(600)  # 10 minutes
+
         task = tasks_v2.Task(
             http_request=tasks_v2.HttpRequest(
                 http_method=tasks_v2.HttpMethod.POST,
@@ -152,7 +156,8 @@ class ProductQueuer:
                 headers={
                     'Content-type': 'application/json',
                 },
-            )
+            ),
+            dispatch_deadline=duration,
         )
         # Use the client to build and send the task.
         self.tasks_client.create_task(

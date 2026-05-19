@@ -21,6 +21,7 @@ from google.auth import credentials
 from google.cloud import bigquery
 from google.cloud import storage
 from google.cloud import tasks_v2
+from google.protobuf import duration_pb2
 import pytest
 
 from src.pipeline.shared import common
@@ -223,13 +224,16 @@ class TestVideoQueuer:
     expected_calls = []
     for video in [video1, video2]:
       payload = {'video': common.dataclasses.asdict(video)}
+      duration = duration_pb2.Duration()
+      duration.FromSeconds(600)
       task = tasks_v2.Task(
           http_request=tasks_v2.HttpRequest(
               http_method=tasks_v2.HttpMethod.POST,
               url=self.cloud_function_url,
               body=json.dumps(payload).encode('utf-8'),
               headers={'Content-type': 'application/json'},
-          )
+          ),
+          dispatch_deadline=duration,
       )
       request = tasks_v2.CreateTaskRequest(
           parent=mock_tasks_client.queue_path.return_value, task=task

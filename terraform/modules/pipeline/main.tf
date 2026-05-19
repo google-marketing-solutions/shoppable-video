@@ -131,6 +131,7 @@ module "functions_analyze_video" {
   source_dir            = "${path.module}/../../../src/pipeline/video_inventory_analysis/analyze_video"
   entry_point           = "run"
   runtime               = "python313"
+  timeout_seconds       = 300
   environment_variables = {
     PROJECT_ID               = var.project_id
     DATASET_ID               = module.bigquery.dataset_id

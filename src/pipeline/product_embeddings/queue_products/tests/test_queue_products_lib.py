@@ -20,6 +20,7 @@ from unittest import mock
 
 from google.cloud import bigquery
 from google.cloud import tasks_v2
+from google.protobuf import duration_pb2
 import pytest
 
 from src.pipeline.product_embeddings.queue_products import queue_products_lib
@@ -196,6 +197,8 @@ class TestProductQueuer:
     queuer.push_products(products, 'http://test-url')
 
     expected_payload = {'product': dataclasses.asdict(products[0])}
+    duration = duration_pb2.Duration()
+    duration.FromSeconds(600)
     expected_task = tasks_v2.Task(
         http_request=tasks_v2.HttpRequest(
             http_method=tasks_v2.HttpMethod.POST,
@@ -204,7 +207,8 @@ class TestProductQueuer:
             headers={
                 'Content-type': 'application/json',
             },
-        )
+        ),
+        dispatch_deadline=duration,
     )
     expected_request = tasks_v2.CreateTaskRequest(
         parent='test-queue-path',

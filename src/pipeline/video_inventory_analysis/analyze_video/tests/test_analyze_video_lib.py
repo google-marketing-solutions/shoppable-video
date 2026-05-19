@@ -347,3 +347,42 @@ class TestBigQueryConnector:
       bq_connector.insert_video_analysis(
           video, [], "test-embedding-model", "test-generative-model"
       )
+
+  def test_is_video_already_processed_true(self, mock_bigquery_client):
+    """Test that is_video_already_processed returns True when it exists."""
+    bq_connector = analyze_video_lib.BigQueryConnector(
+        table_id="test-project.test_dataset.test_table",
+        bigquery_client=mock_bigquery_client,
+    )
+    mock_query_job = mock.MagicMock()
+    mock_query_job.result.return_value = [
+        mock.MagicMock()
+    ]  # Returns at least one row
+    mock_bigquery_client.query.return_value = mock_query_job
+
+    assert bq_connector.is_video_already_processed("existing-uuid")
+    mock_bigquery_client.query.assert_called_once()
+
+  def test_is_video_already_processed_false(self, mock_bigquery_client):
+    """Test that is_video_already_processed returns False if not exists."""
+    bq_connector = analyze_video_lib.BigQueryConnector(
+        table_id="test-project.test_dataset.test_table",
+        bigquery_client=mock_bigquery_client,
+    )
+    mock_query_job = mock.MagicMock()
+    mock_query_job.result.return_value = []  # Returns empty list
+    mock_bigquery_client.query.return_value = mock_query_job
+
+    assert not bq_connector.is_video_already_processed("non-existing-uuid")
+    mock_bigquery_client.query.assert_called_once()
+
+  def test_is_video_already_processed_error(self, mock_bigquery_client):
+    """Test that BigQueryError is raised on query error."""
+    bq_connector = analyze_video_lib.BigQueryConnector(
+        table_id="test-project.test_dataset.test_table",
+        bigquery_client=mock_bigquery_client,
+    )
+    mock_bigquery_client.query.side_effect = Exception("Query Error")
+
+    with pytest.raises(analyze_video_lib.BigQueryError):
+      bq_connector.is_video_already_processed("some-uuid")

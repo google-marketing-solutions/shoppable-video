@@ -20,7 +20,9 @@ data. It generates an embedding for the product and stores the result in
 BigQuery.
 """
 
+import datetime
 import logging
+import time
 
 import functions_framework
 import generate_embedding_lib
@@ -63,6 +65,100 @@ bigquery_connector = generate_embedding_lib.BigQueryConnector(
 )
 
 
+def _generate_embedding(product: common.Product, retry_count: int = 0) -> None:
+  """Generates embeddings for a product and stores them.
+
+  Args:
+    product: The product to process.
+    retry_count: The number of times this task has been retried.
+
+  Raises:
+    Exception: For any errors during execution.
+  """
+  if retry_count > 0:
+    logger.info(
+        'Retry detected (count: %d). Checking BQ for product: %s',
+        retry_count,
+        product.offer_id,
+    )
+    if bigquery_connector.is_product_already_processed(product.offer_id):
+      logger.info(
+          'Product %s already processed successfully in a previous attempt.'
+          ' Skipping.',
+          product.offer_id,
+      )
+      return
+
+  start_dt = datetime.datetime.now(datetime.timezone.utc)
+  start_time = time.perf_counter()
+  durations = {}
+  file_references = None
+
+  try:
+    text_for_embedding = product.get_text_for_embedding()
+    if EMBED_IMAGES:
+      image_links = product.get_image_links()
+      t0 = time.perf_counter()
+      file_references = [
+          multimodal_embedding_generator.upload_image_from_url(url=image_link)
+          for image_link in image_links[:NUM_IMAGES_TO_EMBED]
+      ]
+      durations['image_upload_s'] = round(time.perf_counter() - t0, 2)
+    else:
+      file_references = None
+
+    t0 = time.perf_counter()
+    embedding = multimodal_embedding_generator.generate_embedding(
+        text=text_for_embedding,
+        resource_id=product.offer_id,
+        files=file_references,
+    )
+    durations['embedding_generation_s'] = round(time.perf_counter() - t0, 2)
+
+    t0 = time.perf_counter()
+    bigquery_connector.insert_embedding_for_product(
+        product=product,
+        embedding=embedding,
+        embedding_model_id=EMBEDDING_MODEL_NAME,
+    )
+    durations['bigquery_insert_s'] = round(time.perf_counter() - t0, 2)
+
+    end_dt = datetime.datetime.now(datetime.timezone.utc)
+    total_duration = round(time.perf_counter() - start_time, 2)
+
+    logger.info(
+        'Product embedding completed. Offer ID: %s, Total Duration: %.2fs. '
+        'Started: %s, Finished: %s',
+        product.offer_id,
+        total_duration,
+        start_dt.isoformat(),
+        end_dt.isoformat(),
+        extra={
+            'json_fields': {
+                'status': 'COMPLETED',
+                'timing': {
+                    'start_time': start_dt.isoformat(),
+                    'end_time': end_dt.isoformat(),
+                    'total_duration_s': total_duration,
+                    'steps': durations,
+                },
+            }
+        },
+    )
+  finally:
+    for file_reference in file_references or []:
+      try:
+        if file_reference.name:
+          multimodal_embedding_generator.genai_client.files.delete(
+              name=file_reference.name
+          )
+      except Exception:  # pylint: disable=broad-exception-caught
+        logger.info(
+            'Unable to delete file reference for embeddings: %s',
+            str(file_reference),
+        )
+
+
 @functions_framework.http
 def run(request):
   """HTTP Cloud Function.
@@ -97,41 +193,11 @@ def run(request):
   except (TypeError, ValueError) as e:
     return f'Bad Request: Invalid JSON format: {e}', 400
 
-  text_for_embedding = product.get_text_for_embedding()
-  if EMBED_IMAGES:
-    image_links = product.get_image_links()
-    file_references = [
-        multimodal_embedding_generator.upload_image_from_url(url=image_link)
-        for image_link in image_links[:NUM_IMAGES_TO_EMBED]
-    ]
-  else:
-    file_references = None
-
-  embedding = multimodal_embedding_generator.generate_embedding(
-      text=text_for_embedding,
-      resource_id=product.offer_id,
-      files=file_references,
-  )
-  bigquery_connector.insert_embedding_for_product(
-      product=product,
-      embedding=embedding,
-      embedding_model_id=EMBEDDING_MODEL_NAME,
-  )
-  logging.info(
-      'Successfully generated & stored embedding for product %s',
-      product.offer_id,
-  )
-
-  for file_reference in file_references or []:
-    try:
-      if file_reference.name:
-        multimodal_embedding_generator.genai_client.files.delete(
-            name=file_reference.name
-        )
-    except Exception:  # pylint: disable=broad-exception-caught
-      logging.info(
-          'Unable to delete file reference for embeddings: %s',
-          str(file_reference),
-      )
+  try:
+    retry_count = int(request.headers.get('X-CloudTasks-TaskRetryCount', 0))
+    _generate_embedding(product, retry_count)
+  except Exception:  # pylint: disable=broad-exception-caught
+    logger.exception('An unexpected error occurred during embedding generation')
+    return 'Internal Server Error', 500
 
   return 'OK', 200

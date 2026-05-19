@@ -117,3 +117,37 @@ class TestGenerateEmbeddingLib:
       connector.insert_embedding_for_product(
           product=product, embedding=embedding, embedding_model_id='test-model'
       )
+
+  def test_is_product_already_processed_true(self, mock_bigquery_client):
+    """Test that is_product_already_processed returns True when it exists."""
+    connector = generate_embedding_lib.BigQueryConnector(
+        embedding_table_name='test_table', client=mock_bigquery_client
+    )
+    mock_query_job = mock.MagicMock()
+    mock_query_job.result.return_value = [mock.MagicMock()]
+    mock_bigquery_client.query.return_value = mock_query_job
+
+    assert connector.is_product_already_processed('existing-id')
+    mock_bigquery_client.query.assert_called_once()
+
+  def test_is_product_already_processed_false(self, mock_bigquery_client):
+    """Test that is_product_already_processed returns False if not exists."""
+    connector = generate_embedding_lib.BigQueryConnector(
+        embedding_table_name='test_table', client=mock_bigquery_client
+    )
+    mock_query_job = mock.MagicMock()
+    mock_query_job.result.return_value = []
+    mock_bigquery_client.query.return_value = mock_query_job
+
+    assert not connector.is_product_already_processed('non-existing-id')
+    mock_bigquery_client.query.assert_called_once()
+
+  def test_is_product_already_processed_error(self, mock_bigquery_client):
+    """Test that BigQueryReadError is raised on query error."""
+    connector = generate_embedding_lib.BigQueryConnector(
+        embedding_table_name='test_table', client=mock_bigquery_client
+    )
+    mock_bigquery_client.query.side_effect = Exception('Query Error')
+
+    with pytest.raises(generate_embedding_lib.BigQueryReadError):
+      connector.is_product_already_processed('some-id')

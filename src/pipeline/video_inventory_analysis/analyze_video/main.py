@@ -20,8 +20,10 @@ generating embeddings for the identified products, and storing the results in
 BigQuery.
 """
 
+import datetime
 import logging
 import os
+import time
 from typing import Any, Dict
 
 import analyze_video_lib
@@ -70,11 +72,12 @@ multimodal_embedding_generator = embeddings.MultimodalEmbeddingGenerator(
 )
 
 
-def _analyze_video(request_json: Dict[str, Any]) -> None:
+def _analyze_video(request_json: Dict[str, Any], retry_count: int = 0) -> None:
   """Analyzes a video, generates embeddings, and stores the results.
 
   Args:
     request_json: The JSON payload from the request.
+    retry_count: The number of times this task has been retried.
 
   Raises:
     ValueError: If the request JSON is invalid.
@@ -90,7 +93,33 @@ def _analyze_video(request_json: Dict[str, Any]) -> None:
     video_data['metadata'] = common.VideoMetadata(**video_data['metadata'])
 
   video = common.Video(**video_data)
+
+  if retry_count > 0:
+    logger.info(
+        'Retry detected (count: %d). Checking BQ for video: %s (UUID: %s)',
+        retry_count,
+        video,
+        video.uuid,
+    )
+    if bigquery_connector.is_video_already_processed(video.uuid):
+      logger.info(
+          'Video %s already processed successfully in a previous attempt.'
+          ' Skipping.',
+          video.uuid,
+      )
+      return
+
+  start_dt = datetime.datetime.now(datetime.timezone.utc)
+  start_time = time.perf_counter()
+  durations = {}
+
+  # Video Analysis
+  t0 = time.perf_counter()
   identified_products = video_analyzer_cls.analyze_video(video)
+  durations['gemini_analysis_s'] = round(time.perf_counter() - t0, 2)
+
+  # Embeddings Generation
+  t0 = time.perf_counter()
   for identified_product in identified_products:
     resource_id = f'{video.get_resource_id()}_{identified_product.title}'
     embedding = multimodal_embedding_generator.generate_embedding(
@@ -98,19 +127,38 @@ def _analyze_video(request_json: Dict[str, Any]) -> None:
         resource_id=resource_id,
     )
     identified_product.embedding = embedding.values
+  durations['embeddings_generation_s'] = round(time.perf_counter() - t0, 2)
 
+  # BigQuery Insert
+  t0 = time.perf_counter()
   bigquery_connector.insert_video_analysis(
       video, identified_products, EMBEDDING_MODEL_NAME, GENERATIVE_MODEL_NAME
   )
-  logging.info(
-      'Identified %d products from video %s and stored results in BQ.',
+  durations['bigquery_insert_s'] = round(time.perf_counter() - t0, 2)
+
+  end_dt = datetime.datetime.now(datetime.timezone.utc)
+  total_duration = round(time.perf_counter() - start_time, 2)
+
+  logger.info(
+      'Video analysis completed. UUID: %s, Products: %d, Total Duration: %.2fs.'
+      ' Started: %s, Finished: %s',
+      video.uuid,
       len(identified_products),
-      video,
+      total_duration,
+      start_dt.isoformat(),
+      end_dt.isoformat(),
       extra={
           'json_fields': {
+              'status': 'COMPLETED',
+              'timing': {
+                  'start_time': start_dt.isoformat(),
+                  'end_time': end_dt.isoformat(),
+                  'total_duration_s': total_duration,
+                  'steps': durations,
+              },
               'identified_products': [
                   p.to_dict(exclude_embedding=True) for p in identified_products
-              ]
+              ],
           }
       },
   )
@@ -140,12 +188,13 @@ def run(request):
     return 'Unsupported Media Type', 415
 
   try:
-    _analyze_video(request.get_json(silent=True))
+    retry_count = int(request.headers.get('X-CloudTasks-TaskRetryCount', 0))
+    _analyze_video(request.get_json(silent=True), retry_count)
   except (TypeError, ValueError) as e:
-    logging.error('Error processing request: %s', e)
+    logger.error('Error processing request: %s', e)
     return f'Bad Request: Invalid JSON format or video object: {e}', 400
-  except Exception as e:  # pylint: disable=broad-exception-caught
-    logging.error('An unexpected error occurred: %s', e)
+  except Exception:  # pylint: disable=broad-exception-caught
+    logger.exception('An unexpected error occurred during video analysis')
     return 'Internal Server Error', 500
 
   return 'OK', 200

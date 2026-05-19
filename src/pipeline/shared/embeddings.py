@@ -167,7 +167,7 @@ class MultimodalEmbeddingGenerator:
       ])
     parts.append(types.Part(text=text))
 
-    logging.info(
+    logging.debug(
         'Generating embedding for resource %s',
         resource_id,
         extra={

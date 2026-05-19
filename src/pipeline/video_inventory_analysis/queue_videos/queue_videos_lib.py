@@ -26,6 +26,7 @@ import google.auth
 from google.cloud import bigquery
 from google.cloud import storage
 from google.cloud import tasks_v2
+from google.protobuf import duration_pb2
 from googleapiclient import discovery
 from googleapiclient import errors as apiclient_errors
 
@@ -249,6 +250,9 @@ class VideoQueuer:
     for video in videos:
       try:
         payload = {"video": dataclasses.asdict(video)}
+        duration = duration_pb2.Duration()
+        duration.FromSeconds(600)  # 10 minutes
+
         task = tasks_v2.Task(
             http_request=tasks_v2.HttpRequest(
                 http_method=tasks_v2.HttpMethod.POST,
@@ -257,7 +261,8 @@ class VideoQueuer:
                 headers={
                     "Content-type": "application/json",
                 },
-            )
+            ),
+            dispatch_deadline=duration,
         )
         self.tasks_client.create_task(
             tasks_v2.CreateTaskRequest(
