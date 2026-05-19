@@ -478,6 +478,13 @@ class DataSyncService:
             FROM
                 `{table_path}` AS p
             WHERE p.offer_id IN UNNEST(@active_offer_ids)
+            QUALIFY
+              ROW_NUMBER() OVER (
+                PARTITION BY p.offer_id
+                ORDER BY
+                  IF(p.channel = 'online', 1, 0) DESC,
+                  IF(p.content_language = 'en', 1, 0) DESC
+              ) = 1
         """
     job_config = bigquery.QueryJobConfig(
         query_parameters=[

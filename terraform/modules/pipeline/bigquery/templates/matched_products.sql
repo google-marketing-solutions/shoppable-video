@@ -57,7 +57,12 @@ INNER JOIN
     FROM
       `${PROJECT_ID}.${DATASET_ID}.Products_${MERCHANT_ID}_Latest`
     QUALIFY
-      ROW_NUMBER() OVER (PARTITION BY offer_id ORDER BY IF(channel = 'online', 1, 0) DESC) = 1
+      ROW_NUMBER() OVER (
+        PARTITION BY offer_id
+        ORDER BY
+          IF(channel = 'online', 1, 0) DESC,
+          IF(content_language = 'en', 1, 0) DESC
+      ) = 1
   ) AS P
   ON VS.base.id = P.offer_id
 WHERE
