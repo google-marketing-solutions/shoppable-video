@@ -174,6 +174,9 @@ module "webapp" {
   dns_config = var.dns_config
   lb_config  = var.lb_config
 
+  # Backend Config (Scaling, Resources, Ingress)
+  backend_config = var.backend_config
+
   # Chaining
   matched_products_topic_id = module.pipeline.matched_products_topic_id
   enable_scheduling         = var.enable_scheduling

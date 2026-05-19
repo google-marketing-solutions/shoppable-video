@@ -270,7 +270,7 @@ variable "backend_config" {
       min_instance_count = number
       }), {
       max_instance_count = 5
-      min_instance_count = 2
+      min_instance_count = 0
     })
 
     # Default to PRIVATE (LB Only). Override to "INGRESS_TRAFFIC_ALL" in tfvars for testing.
@@ -297,7 +297,7 @@ variable "backend_config" {
   default = {
     scaling = {
       max_instance_count = 5
-      min_instance_count = 2
+      min_instance_count = 0
     }
     ingress_style = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
     resources = {

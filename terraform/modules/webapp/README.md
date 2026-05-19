@@ -71,6 +71,7 @@ module "webapp" {
 | `service_account_email` | `string` | The primary service account email address. | n/a | Yes |
 | `bigquery_dataset_id` | `string` | The BigQuery dataset ID for analytics queries. | n/a | Yes |
 | `backend_image` | `string` | The fully qualified Docker image URI for the Cloud Run backend API. | `null` | No |
+| `backend_config` | `object(...)` | Configuration for the Backend Cloud Run service (scaling, resources, ingress). Default min scale is 0. | `{...}` | No |
 | `cloud_run_job_image` | `string` | The fully qualified Docker image URI for the ad insertion job. | `null` | No |
 | `data_sync_image` | `string` | The fully qualified Docker image URI for the data synchronization utility. | `null` | No |
 | `google_ads_customer_id` | `string` | The Google Ads Customer ID. | `null` | No |

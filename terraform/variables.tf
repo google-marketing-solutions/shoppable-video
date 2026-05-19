@@ -69,7 +69,7 @@ variable "spreadsheet_id" {
 variable "generative_model_name" {
   description = "The name of the Gemini generative model used for video analysis."
   type        = string
-  default     = "gemini-3-flash-preview"
+  default     = "gemini-3.5-flash"
 }
 
 variable "embedding_model_name" {
@@ -214,3 +214,57 @@ variable "enable_scheduling" {
   type        = bool
   default     = false
 }
+
+# ------------------------------------------------------------------------------
+# BACKEND CONFIGURATION
+# ------------------------------------------------------------------------------
+
+variable "backend_config" {
+  description = "Configuration for the Backend Cloud Run service."
+  type = object({
+    scaling = optional(object({
+      max_instance_count = number
+      min_instance_count = number
+      }), {
+      max_instance_count = 5
+      min_instance_count = 0
+    })
+
+    # Default to PRIVATE (LB Only). Override to "INGRESS_TRAFFIC_ALL" in tfvars for testing.
+    ingress_style = optional(string, "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER")
+
+    resources = optional(object({
+      cpu    = string
+      memory = string
+      }), {
+      cpu    = "4000m"  # Default to 4 vCPU.
+      memory = "2048Mi" # Default to 2 GiB.
+    })
+
+    # Default to null so Dockerfile CMD is used by default.
+    container_override = optional(object({
+      command = optional(list(string))
+      args    = optional(list(string))
+      }), {
+      command = null
+      args    = null
+    })
+  })
+
+  default = {
+    scaling = {
+      max_instance_count = 5
+      min_instance_count = 0
+    }
+    ingress_style = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+    resources = {
+      cpu    = "4000m"
+      memory = "2048Mi"
+    }
+    container_override = {
+      command = null
+      args    = null
+    }
+  }
+}
+

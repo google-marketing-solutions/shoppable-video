@@ -215,7 +215,7 @@ The solution will create a service account with the following permissions:
 
 <!-- mdformat off -->
 > [!WARNING]
-> Multimodal video analysis (`gemini-3-flash-preview`) and batch
+> Multimodal video analysis (`gemini-3.5-flash`) and batch
 > embedding generation (`gemini-embedding-2`) can consume significant
 > Generative Language API / Vertex AI quotas. Before processing large backlogs
 > of videos or massive Merchant Center catalogs, verify your project-level
@@ -269,7 +269,7 @@ specify optional variables if overriding defaults.**
 | **Data Sources** | `merchant_id` | Google Merchant Center Account ID. | **Yes** | |
 | | `google_ads_customer_id` | Google Ads Customer ID (MCC) for video sync & pushes. | No | `null` |
 | | `spreadsheet_id` | Google Sheets ID for manual video/GCS sourcing. | No | `null` |
-| **AI Models** | `generative_model_name` | Gemini model for multimodal video analysis. | No | `gemini-3-flash-preview` |
+| **AI Models** | `generative_model_name` | Gemini model for multimodal video analysis. | No | `gemini-3.5-flash` |
 | | `embedding_model_name` | Gemini model for product & video embeddings. | No | `gemini-embedding-2` |
 | | `vector_search_embedding_dimensions` | Dimensionality of embedding vectors (768, 1536, 3072). | No | `3072` |
 | | `embed_images` | Whether to generate embeddings from product images. | No | `true` |
@@ -283,6 +283,7 @@ specify optional variables if overriding defaults.**
 | | `iap_config` | IAP configuration object. **⚠️ External users must override `access_members` with their own domain/emails to avoid being locked out.** | No | `{enable_iap=true, access_members=["domain:google.com"]}` |
 | | `dns_config` | Configures automated Cloud DNS record creation (`create_record`, `managed_zone_name`, `record_name`, etc.). | No | `{create_record=false, create_zone=false, ...}` |
 | | `lb_config` | Configures Load Balancer, CDN, and SSL settings (`domain_name`, `enable_cdn`, `use_managed_certs`, etc.). | No | `{enable_cdn=true, use_managed_certs=true, ...}` |
+| | `backend_config` | Configures Backend Cloud Run service (scaling, resources, ingress). | No | `{scaling={max_instance_count=5, min_instance_count=0}, ...}` |
 | **Automation** | `enable_scheduling` | If false, scheduled queries/jobs deploy paused for testing. | No | `false` |
 <!-- mdformat on -->
 
@@ -301,7 +302,7 @@ google_ads_customer_id = "1234567890"
 spreadsheet_id         = "your-spreadsheet-id"
 
 # AI Models & Tuning
-generative_model_name = "gemini-3-flash-preview"
+generative_model_name = "gemini-3.5-flash"
 product_limit         = 1000
 video_limit           = 10
 
@@ -520,7 +521,7 @@ For a detailed breakdown of individual component architectures, directories, and
 2.  Unprocessed videos are dispatched to the `video-inventory-analysis-queue-tf`
     Cloud Task queue.
 3.  The **Analyze Video** Cloud Function (`analyze-video-tf`) processes each
-    video via Gemini (`gemini-3-flash-preview`), identifies featured products,
+    video via Gemini (`gemini-3.5-flash`), identifies featured products,
     generates identified product embeddings, and logs records to the BigQuery
     `video_analysis` table.
 
@@ -568,7 +569,7 @@ deployment mode:
 ### Pipeline Only
 
 *   **Vertex AI / Gemini API:** Multimodal video analysis
-    (`gemini-3-flash-preview`) billed by input/output tokens, and vector
+    (`gemini-3.5-flash`) billed by input/output tokens, and vector
     embedding generation (`gemini-embedding-2`).
 *   **BigQuery:** Storage of product/video tables, BigQuery Data Transfer
     service costs, and `VECTOR_SEARCH` query processing.
@@ -580,7 +581,7 @@ deployment mode:
 *   **Firestore:** Document reads, writes, and storage supporting web
     application operations and status tracking.
 *   **Serverless Compute:** Execution time and resource allocation (CPU/Memory)
-    for Cloud Run services and jobs (`data-sync`, `ads-insertion`).
+    for Cloud Run services and jobs (`data-sync`, `ads-insertion`). *Note: The backend service default minimum scale is set to 0 to minimize costs when idle. This may cause a slight "cold start" delay on the first request after being idle.*
 *   **Networking & Security:** External Global IP, HTTPS Load Balancer, and
     Identity-Aware Proxy (IAP) usage.
 
