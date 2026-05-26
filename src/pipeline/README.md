@@ -18,7 +18,7 @@ diagram:
     stores the closest matches, and synchronizes the final dataset to Firestore
     for web app consumption.
 
-![The architecture of the data pipeline](../../assets/pipeline_architecture.svg)
+<img src="../../assets/pipeline_architecture.png" width="75%" alt="The architecture of the data pipeline">
 
 ## General Data Flow (Step-by-Step)
 
